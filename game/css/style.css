@@ -2274,3 +2274,9 @@ html, body, #app { height: var(--app-h, 100dvh); }
   .rk-tab { padding: 4px 6px; font-size: 0.72rem; }
 }
 #screen-title .btn-col > #btn-ranking { grid-column: 1 / -1; }
+
+/* アクションゲームの庵 (game-ac.com) link under the title footer row */
+.gac-line { margin: 2px 0 0; flex-shrink: 0; max-width: 300px; width: 100%; text-align: center; line-height: 1.1; font-size: min(0.72rem, 3.4vw); }
+.gac-line .gac-link { color: #ffe08a; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; padding: 2px 6px; }
+/* title fit: the button column never shrinks under its content (the fit script zooms instead), so nothing overlaps the footer links */
+#screen-title .btn-col { flex-shrink: 0; }
