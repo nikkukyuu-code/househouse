@@ -9,20 +9,20 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261202100928';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202100928';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202100928';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202100928';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202100928';
+} from './house.js?v=20261202121151';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202121151';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202121151';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202121151';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202121151';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261202100928';
+} from './ranking.js?v=20261202121151';
 
-export const GAME_VERSION = '2026-12-02 10:09:28';
-export const GAME_VERSION_BUST = '20261202100928';
-export const GAME_BUILD_TIME = 1796173768846;
+export const GAME_VERSION = '2026-12-02 12:11:51';
+export const GAME_VERSION_BUST = '20261202121151';
+export const GAME_BUILD_TIME = 1796181111787;
 
 const blueprint = createBlueprint();
 
@@ -2239,6 +2239,7 @@ function endGame(winner, reason) {
           searchMs,
           windowMs: S._rankLocal && S._rankLocal.windowMs,
           isPb: S._rankLocal && S._rankLocal.isPb,
+          prevBestMs: S._rankLocal && S._rankLocal.prevBestMs,
           server: S._rankServer,
         }, { won: iWon, com: true });
       }
@@ -2464,6 +2465,7 @@ function showResultScreen(iWon, reasonText) {
     searchMs: S._lastSearchMs,
     windowMs: S._rankLocal && S._rankLocal.windowMs,
     isPb: S._rankLocal && S._rankLocal.isPb,
+    prevBestMs: S._rankLocal && S._rankLocal.prevBestMs,
     server: S._rankServer,
   }, { won: iWon, com: S.mode === 'com' });
   const lvEl = $('result-enemy-lv');

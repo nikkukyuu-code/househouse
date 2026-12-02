@@ -2,8 +2,8 @@
  * トリックハウスバトル — online ranking client (COM 3-win search-time, lower is better).
  * NEW localStorage keys only (never rename existing progress keys). Each has a -bak copy.
  */
-import { sealScore } from './seal.js?v=20261202100928';
-import { $, showScreen, attachScrollHint } from './ui.js?v=20261202100928';
+import { sealScore } from './seal.js?v=20261202121151';
+import { $, showScreen, attachScrollHint } from './ui.js?v=20261202121151';
 
 const PROD_API = 'https://house-ranking.nikkukyuu.workers.dev';
 const TEST_API = 'https://house-ranking-test.nikkukyuu.workers.dev';
@@ -115,16 +115,37 @@ export function formatRankTime(ms) {
   return `${s}.${frac}秒`;
 }
 
-/** Apply a COM result locally. Returns {streak, windowMs, isPb, almost, bestMs, bestStreak, searchMs}. */
+/** Sum of ranking-relevant search times in the current COM streak (1 or 2 wins: all of them; 3+: last 3). */
+export function streakRunMs(s) {
+  if (!s || !s.streak || !Array.isArray(s.times) || !s.times.length) return null;
+  const take = s.streak >= 3 ? 3 : s.streak;
+  const part = s.times.slice(-take);
+  if (part.length < take) return null;
+  return part.reduce((a, b) => a + b, 0);
+}
+
+/** One-line status for a live streak toward / on the 3-win ranking. Null when streak is 0. */
+export function streakStatusText(s) {
+  const total = streakRunMs(s);
+  if (!s || !s.streak || total == null) return null;
+  const t = formatRankTime(total);
+  if (s.streak === 1) return `1試合勝利中（あと2勝でランキング記録）合計 ${t}`;
+  if (s.streak === 2) return `2連勝中 合計 ${t}`;
+  if (s.streak === 3) return `3連勝中 合計 ${t}`;
+  return `${s.streak}連勝中 直近3勝合計 ${t}`;
+}
+
+/** Apply a COM result locally. Returns {streak, windowMs, isPb, almost, bestMs, prevBestMs, bestStreak, searchMs}. */
 export function applyComResult(won, searchMs) {
   const s = loadStreak();
   const ms = Math.max(0, Math.round(Number(searchMs) || 0));
+  const prevBestMs = s.bestMs;
   if (!won) {
     s.streak = 0;
     s.times = [];
     s.lastWindowMs = null;
     saveStreak(s);
-    return { streak: 0, windowMs: null, isPb: false, almost: false, bestMs: s.bestMs, bestStreak: s.bestStreak, searchMs: ms };
+    return { streak: 0, windowMs: null, isPb: false, almost: false, bestMs: s.bestMs, prevBestMs, bestStreak: s.bestStreak, searchMs: ms };
   }
   s.times.push(ms);
   s.streak = (s.streak || 0) + 1;
@@ -137,7 +158,7 @@ export function applyComResult(won, searchMs) {
     if (s.bestMs == null || windowMs < s.bestMs) { s.bestMs = windowMs; isPb = true; }
   }
   saveStreak(s);
-  return { streak: s.streak, windowMs, isPb, almost: s.streak === 2, bestMs: s.bestMs, bestStreak: s.bestStreak, searchMs: ms };
+  return { streak: s.streak, windowMs, isPb, almost: s.streak === 2, bestMs: s.bestMs, prevBestMs, bestStreak: s.bestStreak, searchMs: ms };
 }
 
 /* ---------- match token + submit ---------- */
@@ -310,13 +331,22 @@ export function medalShelf(entry, { compact = false, max = 12, scale = 1 } = {})
 
 /* ---------- streak / HUD / result UI ---------- */
 export function refreshStreakUi() {
+  ensureRankFxStyle();
   const s = loadStreak();
   const title = $('title-streak');
   if (title) {
-    const best = s.bestStreak ? `　最高連勝 ${s.bestStreak}` : '';
-    title.textContent = `連勝 ${s.streak}${best}`;
+    const run = streakStatusText(s);
+    if (run) {
+      title.textContent = run;
+      title.classList.add('has-run');
+      title.classList.remove('hidden');
+    } else {
+      const best = s.bestStreak ? `　最高連勝 ${s.bestStreak}` : '';
+      title.textContent = `連勝 ${s.streak}${best}`;
+      title.classList.remove('has-run');
+      title.classList.remove('hidden');
+    }
     title.classList.toggle('almost', s.streak === 2);
-    title.classList.remove('hidden');
   }
   const match = $('match-streak');
   if (match) {
@@ -336,12 +366,13 @@ export function paintResultRank(info, { won, com } = {}) {
   const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; wrap.appendChild(d); };
   if (info && info.searchMs != null) add('rr-time', '探索時間 ' + formatRankTime(info.searchMs));
   add('rr-streak', s.bestStreak ? ('連勝 ' + s.streak + '　最高連勝 ' + s.bestStreak) : ('連勝 ' + s.streak));
-  if (won && s.streak >= 3 && ((info && info.windowMs != null) || s.lastWindowMs != null)) {
-    const w = (info && info.windowMs) != null ? info.windowMs : s.lastWindowMs;
-    add('rr-window', '3連勝合計 ' + formatRankTime(w));
-  } else if (won && s.streak === 2 && s.times.length >= 2) {
-    const run = s.times.slice(-2).reduce((a, b) => a + b, 0);
-    add('rr-window', '2勝合計 ' + formatRankTime(run) + '（あと1勝で記録）');
+  const w = (info && info.windowMs != null) ? info.windowMs : s.lastWindowMs;
+  const run = streakRunMs(s);
+  if (won && s.streak >= 1 && run != null) {
+    if (s.streak === 1) add('rr-window', `1試合勝利中（あと2勝でランキング記録）合計 ${formatRankTime(run)}`);
+    else if (s.streak === 2) add('rr-window', `2連勝中 合計 ${formatRankTime(run)}`);
+    else if (s.streak === 3) add('rr-window', '3連勝合計 ' + formatRankTime(w != null ? w : run));
+    else add('rr-window', `${s.streak}連勝中 直近3勝合計 ${formatRankTime(w != null ? w : run)}`);
   }
   if (info && info.server) {
     const sv = info.server;
@@ -361,8 +392,20 @@ export function paintResultRank(info, { won, com } = {}) {
       almost.classList.remove('show');
     }
   }
-  if (info && info.server && info.server.updated) celebrateRecord(info.server);
-  else if (info && info.server && info.server.windowMs && info.server.rank) celebrateRecord(info.server);
+  const sv = info && info.server;
+  const isPb = !!(info && info.isPb) || !!(sv && sv.updated);
+  const windowForPb = (w != null) ? w : (sv && sv.windowMs);
+  if (won && s.streak >= 3 && isPb && windowForPb != null) {
+    celebrateRecord({
+      windowMs: windowForPb,
+      prevBestMs: info && info.prevBestMs,
+      isFirst: !info || info.prevBestMs == null,
+      rank: sv && sv.rank,
+      updated: true,
+    });
+  } else if (sv && sv.windowMs && sv.rank && !isPb) {
+    celebrateRecord({ windowMs: sv.windowMs, rank: sv.rank, updated: false });
+  }
 }
 
 export function showAlmostMatchBanner() {
@@ -377,20 +420,106 @@ export function showAlmostMatchBanner() {
   showAlmostMatchBanner._t = setTimeout(() => { el.classList.remove('show'); el.classList.add('hidden'); }, 2800);
 }
 
+function pbCelebrateMessage(opts) {
+  const sv = opts || {};
+  const rank = sv.rank;
+  const time = sv.windowMs != null ? formatRankTime(sv.windowMs) : '';
+  const first = !!(sv.isFirst || (sv.updated && sv.prevBestMs == null));
+  const pb = !!(sv.updated || sv.isFirst || (sv.prevBestMs != null && sv.windowMs != null && sv.windowMs < sv.prevBestMs));
+  if (pb && time) {
+    if (first) {
+      return rank ? `自己ベスト更新！ 初記録 ${time}  歴代 ${rank}位` : `自己ベスト更新！ 初記録 ${time}`;
+    }
+    const delta = (sv.prevBestMs != null && sv.windowMs != null && sv.prevBestMs > sv.windowMs)
+      ? formatRankTime(sv.prevBestMs - sv.windowMs)
+      : '';
+    if (delta && rank) return `自己ベスト更新！ ${time}（-${delta}）  歴代 ${rank}位`;
+    if (delta) return `自己ベスト更新！ ${time}（-${delta}）`;
+    return rank ? `自己ベスト更新！ ${time}  歴代 ${rank}位` : `自己ベスト更新！ ${time}`;
+  }
+  if (rank) return `記録を登録しました！ 歴代 ${rank}位`;
+  return '記録を登録しました！';
+}
+
 function celebrateRecord(sv) {
+  ensureRankFxStyle();
   const el = $('rank-celebrate');
   if (!el) return;
-  const pb = sv.updated;
-  const rank = sv.rank;
-  let msg = '記録を登録しました！';
-  if (pb && rank) msg = `自己ベスト更新！ 歴代 ${rank}位にランクイン！`;
-  else if (pb) msg = '自己ベスト更新！';
-  else if (rank) msg = `記録を登録しました！ 歴代 ${rank}位`;
-  el.textContent = msg;
+  const opts = sv || {};
+  const pb = !!(opts.updated || opts.isFirst);
+  const msg = pbCelebrateMessage(opts);
+  const key = [opts.windowMs, opts.prevBestMs, opts.rank, pb ? 'pb' : 'reg'].join(':');
+  const same = celebrateRecord._key === key && el.classList.contains('show');
+  const onlyRankUpdate = celebrateRecord._key && String(celebrateRecord._key).startsWith(String(opts.windowMs) + ':') && el.classList.contains('show');
+  const msgEl = () => {
+    let m = el.querySelector('.pb-msg');
+    if (!m) {
+      el.textContent = '';
+      m = document.createElement('div');
+      m.className = 'pb-msg';
+      el.appendChild(m);
+    }
+    m.textContent = msg;
+  };
+  if (same || onlyRankUpdate) {
+    msgEl();
+    celebrateRecord._key = key;
+    return;
+  }
+  celebrateRecord._key = key;
+  el.textContent = '';
   el.classList.remove('hidden');
+  el.classList.toggle('pb-burst', pb);
   el.classList.add('show');
+  if (pb) {
+    const flash = document.createElement('div');
+    flash.className = 'pb-screen-flash';
+    el.appendChild(flash);
+    const sparks = document.createElement('div');
+    sparks.className = 'pb-sparks';
+    sparks.setAttribute('aria-hidden', 'true');
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const sp = document.createElement('i');
+      const ang = (Math.PI * 2 * i) / n + (i % 2 ? 0.2 : 0);
+      const dist = 46 + (i % 3) * 18;
+      sp.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      sp.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 8) + 'px');
+      sp.style.animationDelay = (i * 18) + 'ms';
+      sparks.appendChild(sp);
+    }
+    el.appendChild(sparks);
+  }
+  const text = document.createElement('div');
+  text.className = 'pb-msg';
+  text.textContent = msg;
+  el.appendChild(text);
   clearTimeout(celebrateRecord._t);
-  celebrateRecord._t = setTimeout(() => { el.classList.remove('show'); }, 3200);
+  celebrateRecord._t = setTimeout(() => {
+    el.classList.remove('show', 'pb-burst');
+    celebrateRecord._key = null;
+  }, pb ? 3400 : 2800);
+}
+
+function ensureRankFxStyle() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById('hh-rank-fx-css')) return;
+  const s = document.createElement('style');
+  s.id = 'hh-rank-fx-css';
+  s.textContent = [
+    '#screen-title .title-streak.has-run{white-space:normal;line-height:1.25;padding:0 6px;max-width:100%;overflow-wrap:anywhere;font-size:clamp(0.66rem,2vh,0.86rem);letter-spacing:0.02em}',
+    '#rank-celebrate{white-space:normal;line-height:1.3;max-width:min(92%,24rem);padding:10px 14px}',
+    '#rank-celebrate .pb-msg{position:relative;z-index:1}',
+    '#rank-celebrate.pb-burst{animation:celebPop .45s cubic-bezier(.2,1.6,.4,1) both,pbGlow 1.1s ease-out}',
+    '@keyframes pbGlow{0%{box-shadow:0 0 0 0 rgba(255,224,138,.95),0 0 48px #ffe08a;background:rgba(255,246,200,.96);color:#3a2208}40%{box-shadow:0 0 36px 8px rgba(255,210,80,.65),0 0 80px rgba(255,210,80,.35)}100%{box-shadow:0 0 28px rgba(255,210,80,.8)}}',
+    '#rank-celebrate .pb-screen-flash{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(255,236,160,.55),transparent 62%);animation:pbFlash .55s ease-out both}',
+    '@keyframes pbFlash{0%{opacity:1}100%{opacity:0}}',
+    '#rank-celebrate .pb-sparks{position:absolute;left:50%;top:50%;width:0;height:0;z-index:0;pointer-events:none}',
+    '#rank-celebrate .pb-sparks i{position:absolute;left:0;top:0;width:7px;height:7px;margin:-3px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#ffe08a 55%,#f0b429);box-shadow:0 0 8px #ffe08a;animation:pbSpark .85s ease-out forwards}',
+    '@keyframes pbSpark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(0.15);opacity:0}}',
+    '@media (prefers-reduced-motion:reduce){#rank-celebrate.pb-burst{animation:none}#rank-celebrate .pb-sparks,#rank-celebrate .pb-screen-flash{display:none}}',
+  ].join('\n');
+  document.head.appendChild(s);
 }
 
 /* ---------- ranking screen ---------- */
@@ -453,7 +582,7 @@ async function renderRanking() {
   }
   if (meBox) {
     if (r.me) meBox.textContent = `あなたの順位　${r.me.rank}位　/　${r.total}人中　${formatRankTime(r.me.ms)}`;
-    else meBox.textContent = r.total ? `まだこの期間の記録がありません（全${r.total}人）` : 'まだ記録がありません';
+    else meBox.textContent = r.total ? `あなたの記録はまだありません（参加 ${r.total}人）` : 'あなたの記録はまだありません';
   }
   // medals for me
   const shelf = $('rk-my-medals');
@@ -483,6 +612,7 @@ export async function openRanking() {
 }
 
 export function bindRankingUi() {
+  ensureRankFxStyle();
   document.querySelectorAll('#screen-ranking .rk-period .rk-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       rkState.period = btn.dataset.period;
