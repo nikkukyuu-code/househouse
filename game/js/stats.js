@@ -31,12 +31,16 @@ function parseValue(d) {
 }
 
 /** Per-mode breakdown counters (separate abacus keys; total key above unchanged). */
+// Like スペーストリックバトル: 対人 / 普通レベル / ランカーレベル. 普通レベル keeps the existing '-com' counter
+// (the former single COM mode), so its history carries over; ランカーレベル is a new '-strong' counter.
 export const BATTLE_MODES = [
   { id: 'pvp', label: '対人' },
-  { id: 'com', label: 'COM' },
+  { id: 'normal', key: 'com', label: '普通レベル' },
+  { id: 'strong', key: 'strong', label: 'ランカーレベル' },
 ];
-const modeKey = (id) => `${NS_KEY}-${id}`;
-const modeLastKey = (id) => `${BATTLE_LAST_KEY}_${id}`;
+const keyOf = (id) => { const m = BATTLE_MODES.find((x) => x.id === id); return m ? (m.key || m.id) : id; };
+const modeKey = (id) => `${NS_KEY}-${keyOf(id)}`;
+const modeLastKey = (id) => `${BATTLE_LAST_KEY}_${keyOf(id)}`;
 function readN(k) {
   try { const n = Number(localStorage.getItem(k)); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; } catch (_) { return 0; }
 }
@@ -54,7 +58,7 @@ function hitKey(key, lastKey) {
 
 /**
  * +1 for an ESTABLISHED battle (call only once gameplay has really started).
- * mode: 'pvp' | 'com'. Hits the total key and the mode key. Never throws.
+ * mode: 'pvp' | 'normal' | 'strong' (COM 普通レベル / ランカーレベル). Hits the total key and the mode key. Never throws.
  */
 export function hitBattleCounter(mode) {
     try { if (window.__nkVisitBattle) window.__nkVisitBattle(mode || 'local'); } catch (_) {}
@@ -81,7 +85,7 @@ async function getCount(key) {
   return null;
 }
 
-/** Show "bc N（対人 a / COM b）" in `el` (hidden until a value is known). Never decreases. */
+/** Show "bc N（対人 a / 普通レベル b / ランカーレベル c）" in `el` (hidden until a value is known). Never decreases. */
 export async function loadBattleCount(el) {
   if (!el) return;
   const sep = el.previousElementSibling && el.previousElementSibling.classList.contains('meta-sep')

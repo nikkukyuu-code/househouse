@@ -2642,3 +2642,27 @@ html, body, #app { height: var(--app-h, 100dvh); }
   padding: 1px 10px;
 }
 #screen-ranking .rk-you { color: #ffe08a; text-shadow: 0 1px 2px #000; }
+
+/* ---- COM 難易度ボタン（普通レベル / ランカーレベル。スペーストリックバトルと同じ2択） ---- */
+#screen-title .com-diff-row { display: flex; gap: 6px; width: 100%; }
+#screen-title .com-diff-row .btn-com {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; padding: 5px 4px; line-height: 1.15; letter-spacing: 0; min-height: clamp(48px, 7.4vh, 62px);
+}
+#screen-title .cd-name { display: block; max-width: 100%; white-space: nowrap; font-size: 0.98em; font-weight: 900; }
+#screen-title .cd-suf { display: block; font-size: 0.68em; font-weight: 800; opacity: 0.85; white-space: nowrap; }
+#screen-title .cd-tags { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; max-width: 100%; }
+#screen-title .cd-tags .btn-com-lv { margin-left: 0; font-size: 0.7em; padding: 0 0.5em; white-space: nowrap; }
+#screen-title .cd-x3 { display: inline-block; padding: 0 0.5em; border-radius: 999px; background: #c8321e; color: #fff; font-size: 0.7em; font-weight: 900; white-space: nowrap; text-shadow: 0 1px 1px rgba(0,0,0,.5); }
+#screen-title .btn-com.btn-com-strong {
+  color: #fff;
+  background: linear-gradient(180deg, #ff9a86 0%, #f0553a 35%, #b3261a 75%, #7e1410 100%);
+  border-color: #ffd0c4;
+  box-shadow: 0 4px 0 #4e0c08, 0 0 0 2px #2a0604, 0 0 22px rgba(255, 90, 60, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+#screen-title .btn-com.btn-com-strong .btn-com-lv { background: rgba(60, 0, 0, 0.45); }
+#screen-title .btn-com.btn-com-normal { animation: none; }
+#screen-title .tl-row .tl-tier { white-space: nowrap; }
+#screen-title #title-lv-strong .tl-tier { color: #ffb4a4; }
+@media (max-height: 700px) { #screen-title .title-lv .tl-row { font-size: 0.8rem; } #screen-title .tl-note { display: none; } }

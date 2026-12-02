@@ -9,26 +9,27 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261202150101';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202150101';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202150101';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202150101';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202150101';
+} from './house.js?v=20261202154611';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202154611';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202154611';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202154611';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202154611';
 import {
-  beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi,
+  beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi, setRankContext,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261202150101';
+} from './ranking.js?v=20261202154611';
 
-export const GAME_VERSION = '2026-12-02 15:15:59';
-export const GAME_VERSION_BUST = '20261202151559';
-export const GAME_BUILD_TIME = 1796192159289;
+export const GAME_VERSION = '2026-12-02 15:46:11';
+export const GAME_VERSION_BUST = '20261202154611';
+export const GAME_BUILD_TIME = 1796193971538;
 
 const blueprint = createBlueprint();
 
 /** App state */
 const S = {
   mode: null, // 'online-host' | 'online-guest' | 'local' | 'com'
+  comDiff: 'normal', // COM difficulty: 'normal' (普通レベル) | 'strong' (ランカーレベル, the only one counted for the ranking)
   net: null,
   phase: 'title',
   myHouse: createEmptyHouseData(),
@@ -650,7 +651,7 @@ function refreshComMemoryUi() {
   if (setupEl) {
     if (S.mode === 'com') {
       const r = tierRecord();
-      setupEl.textContent = `敵Lv ${S.phase === 'match' && S._enemyLv ? S._enemyLv : enemyLevelFor(r)}（勝率 ${winRateText(r)}）・${line}`;
+      setupEl.textContent = `敵Lv ${S.phase === 'match' && S._enemyLv ? S._enemyLv : enemyLevelFor(r, comTier())}（勝率 ${winRateText(r)}）・${line}`;
       setupEl.classList.remove('hidden');
     } else {
       setupEl.classList.add('hidden');
@@ -659,24 +660,29 @@ function refreshComMemoryUi() {
 }
 
 
-/* ---------- COM win rate → enemy level (敵Lv 1–100) ----------
+/* ---------- COM win rate → enemy level (敵Lv 1–100), two difficulties like スペーストリックバトル ----------
+ * 普通レベル (練習用, tier key 'com' = the existing record, never reset) : Lv 1 … 70
+ * ランカーレベル (ランキング, tier key 'strong', new)                     : Lv 1 … 100 (stronger than 普通 at the same Lv)
+ * Each difficulty has its OWN win/loss record. Only ランカーレベル counts for the 3連勝 ranking.
  * Record: COM matches ONLY (online / room / matchmaking / local practice are never counted).
- * House has one COM difficulty ('com'); the record is keyed per tier so more tiers can be added.
- * NEW keys (never rename): COM_RECORD_KEY + COM_RECORD_BAK_KEY (previous value, written first).
+ * Keys (never rename): COM_RECORD_KEY + COM_RECORD_BAK_KEY (previous value, written first).
  * Counts never decrease: every save merges with what is stored (per tier, the record with more matches wins).
  *
  * Enemy level formula (smoothed so the first few matches don't jump):
  *   p  = (wins + 8) / (wins + losses + 16)      … Bayesian prior of 16 matches at 50%
- *   Lv = 1 + round(99 * clamp((p - 0.5) / 0.35, 0, 1))
- *   → win rate ≤ 50% stays Lv1; one early win ≈ Lv9, 2連勝 ≈ Lv17, 5連勝 ≈ Lv35; Lv100 needs a smoothed win rate of 85% (e.g. 50勝0敗).
+ *   t  = clamp((p - 0.5) / 0.35, 0, 1)
+ *   Lv = lo + round((hi - lo) * t)               … 普通 lo=1,hi=70 / ランカー lo=1,hi=100
+ *   → win rate ≤ 50% stays at the lowest level; a smoothed win rate of 85% reaches the top.
  * The level changes ONLY how the COM plays (step pace, missteps, how much it trusts what it has
- * learned the fair way, trap-placement judgment, floor hunches) — never HP, damage, trap count,
- * rules or points. See aiSkillT() and generateComHouse(..., { skill }).
+ * learned the fair way, trap-placement judgment, floor hunches, and — below Lv30 — the easing) — never HP,
+ * damage, trap count, rules or points. See aiSkillT() and generateComHouse(..., { skill, ease }).
  */
 const COM_RECORD_KEY = 'househouse-com-record-v1';
 const COM_RECORD_BAK_KEY = 'househouse-com-record-v1-bak';
-const COM_TIER = 'com';
-const COM_TIER_LABEL = { com: 'COM' };
+const COM_TIER_LABEL = { com: '普通レベル', strong: 'ランカーレベル' };
+const COM_LV_RANGE = { com: [1, 70], strong: [1, 100] };
+/** Tier key of the difficulty chosen for the current / next COM match. */
+function comTier() { return S.comDiff === 'strong' ? 'strong' : 'com'; }
 const ENEMY_LV_MAX = 100;
 const ENEMY_LV_PRIOR = 16; // prior matches at 50% (a single early win moves the level only ~Lv9, not ~Lv14)
 const ENEMY_LV_SPAN = 0.35; // smoothed win rate 50% → Lv1, 85% → Lv100
@@ -719,15 +725,16 @@ function saveComRecord(rec) {
     localStorage.setItem(COM_RECORD_KEY, JSON.stringify(merged));
   } catch { /* ignore quota / private mode */ }
 }
-function tierRecord(tier = COM_TIER) {
+function tierRecord(tier = comTier()) {
   return cleanTierRec(loadComRecord()[tier]);
 }
-function enemyLevelFor(r) {
+function enemyLevelFor(r, tier = comTier()) {
   const w = r.w || 0;
   const n = w + (r.l || 0);
   const p = (w + ENEMY_LV_PRIOR / 2) / (n + ENEMY_LV_PRIOR);
   const t = Math.max(0, Math.min(1, (p - 0.5) / ENEMY_LV_SPAN));
-  return Math.max(1, Math.min(ENEMY_LV_MAX, 1 + Math.round((ENEMY_LV_MAX - 1) * t)));
+  const [lo, hi] = COM_LV_RANGE[tier] || COM_LV_RANGE.com;
+  return Math.max(1, Math.min(ENEMY_LV_MAX, lo + Math.round((hi - lo) * t)));
 }
 function winRateText(r) {
   const n = r.w + r.l;
@@ -736,28 +743,31 @@ function winRateText(r) {
 /** COM match end only. Returns { before, after } enemy level. */
 function recordComResult(iWon) {
   if (S.mode !== 'com') return null;
+  const tier = comTier();
   const rec = loadComRecord();
-  const r = cleanTierRec(rec[COM_TIER]);
-  const before = enemyLevelFor(r);
+  const r = cleanTierRec(rec[tier]);
+  const before = enemyLevelFor(r, tier);
   if (iWon) r.w += 1; else r.l += 1;
-  rec[COM_TIER] = r;
+  rec[tier] = r;
   saveComRecord(rec);
-  const after = enemyLevelFor(tierRecord());
+  const after = enemyLevelFor(tierRecord(tier), tier);
   return { before, after };
 }
 /** Enemy level used by the COM in the current / next COM match. */
 function currentEnemyLevel() {
-  return enemyLevelFor(tierRecord());
+  return enemyLevelFor(tierRecord(), comTier());
 }
 function refreshEnemyLvUi() {
-  const r = tierRecord();
-  const lv = enemyLevelFor(r);
-  const row = $('title-lv-com');
-  if (row) {
-    row.innerHTML = `<b class="tl-tier">${COM_TIER_LABEL[COM_TIER]}</b><span class="tl-rate">勝率 ${winRateText(r)}<small>（${r.w}勝${r.l}敗）</small></span><span class="tl-lv">敵Lv ${lv}</span>`;
+  for (const [tier, rowId, btnId] of [['com', 'title-lv-com', 'btn-com-lv'], ['strong', 'title-lv-strong', 'btn-com-strong-lv']]) {
+    const r = tierRecord(tier);
+    const lv = enemyLevelFor(r, tier);
+    const row = $(rowId);
+    if (row) {
+      row.innerHTML = `<b class="tl-tier">${COM_TIER_LABEL[tier]}</b><span class="tl-rate">勝率 ${winRateText(r)}<small>（${r.w}勝${r.l}敗）</small></span><span class="tl-lv">敵Lv ${lv}</span>`;
+    }
+    const btn = $(btnId);
+    if (btn) btn.textContent = `敵Lv ${lv}`;
   }
-  const btn = $('btn-com-lv');
-  if (btn) btn.textContent = `敵Lv ${lv}`;
 }
 
 /* ---------- Points wallet (remaining life → points after match) ----------
@@ -811,13 +821,18 @@ function isPointsMatch() {
   return S.mode === 'com';
 }
 
-/** COM win only: 1 heart = 1 point; half-hearts use Math.round (e.g. 7.5 → 8). Loss → 0. */
+/** Point multiplier of the COM difficulty: 普通レベル ×1, ランカーレベル ×3. */
+function comPointMult() { return S.mode === 'com' && comTier() === 'strong' ? 3 : 1; }
+
+/** COM win only: 1 heart = 1 point (×3 at ランカーレベル); half-hearts use Math.round (e.g. 7.5 → 8) BEFORE the
+ *  multiplier. Loss → 0. */
 function awardMatchPointsFromHp(iWon) {
   if (!isPointsMatch()) {
     S._pointsGained = 'pvp';
     return 0;
   }
-  const gained = iWon ? Math.max(0, Math.round(S.myHp)) : 0;
+  S._pointsMult = comPointMult();
+  const gained = iWon ? Math.max(0, Math.round(S.myHp)) * S._pointsMult : 0;
   S._pointsGained = gained;
   if (gained > 0) {
     const total = loadPoints() + gained;
@@ -844,7 +859,7 @@ function refreshPointsUi(gained) {
       gainEl.textContent = '';
       gainEl.classList.add('hidden');
     } else if (typeof gained === 'number' && gained > 0) {
-      gainEl.textContent = '勝利ボーナス：ライフ残り → +' + gained + ' pt';
+      gainEl.textContent = (S._pointsMult === 3 ? '勝利ボーナス：ライフ残り ×3 → +' : '勝利ボーナス：ライフ残り → +') + gained + ' pt';
       gainEl.classList.remove('hidden');
     } else if (typeof gained === 'number' && gained === 0) {
       gainEl.textContent = '敗北のためポイントなし';
@@ -1188,37 +1203,29 @@ function aiSkillT(ex) {
   return Math.max(0, Math.min(1, (lv - 1) / (ENEMY_LV_MAX - 1)));
 }
 
-/* ---------- Easy low levels + 3連勝 guard ----------
- * EASE (1 at Lv1 → 0 at Lv50, smoothstep): the COM is clearly beatable for first-timers —
- * slower steps, more missteps, occasional hesitation / detours, a short head-start delay, and a house
- * whose chest and traps are placed less cleverly. Same HP / damage / trap count / rules / points.
- * GUARD: low levels are easy, so a fast 3連勝 ranking time would be too cheap. When the next win
- * would extend the streak to 3 (streak ≥ 2 at match start) the COM plays +15 levels stronger (skill only; the low-level easing stays) while the
- * enemy level is ≤ Lv20, fading out smoothly to the normal level-based strength at Lv35.
- * The shown 敵Lv / win-rate record are NOT affected (only how the COM plays). */
-const EASE_END_LV = 50;
-const GUARD_FULL_LV = 20;
-const GUARD_END_LV = 35;
-const GUARD_BONUS = 15; // +15 levels of skill (not a jump to Lv100)
+/* ---------- Easy low levels (both difficulties) ----------
+ * While the enemy level is low the COM is weak and it fades smoothly back to its full strength as the level rises:
+ * slower steps, more missteps, occasional hesitation / detours, a short head-start delay, and a house whose
+ * chest and traps are placed less cleverly (EASE, 1 at Lv1 → 0, smoothstep). Same HP / damage / trap count / rules.
+ *   普通レベル  : EASE = easeCurve(Lv, end Lv30);                COM plays at skill Lv
+ *   ランカーレベル: EASE = 0.85 × easeCurve(Lv, end Lv40);          COM plays at skill Lv+10  (stronger than 普通 at the same Lv)
+ * Level → behaviour is decided once per match (S._aiLv = skill level, S._ease). */
+const EASE_END_LV = { com: 30, strong: 40 };
+const EASE_MAX = { com: 1, strong: 0.85 };
+const SKILL_BONUS = { com: 0, strong: 10 };
 function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-function easeForLevel(lv) { return 1 - smooth01((lv - 1) / (EASE_END_LV - 1)); }
-function guardWeight(lv) { return 1 - smooth01((lv - GUARD_FULL_LV) / (GUARD_END_LV - GUARD_FULL_LV)); }
-/** Level the COM actually plays at (fractional). streak = current COM win streak before this match. */
-function comAiLevel(lv, streak) {
-  if ((streak || 0) < 2) return lv;
-  const w = guardWeight(lv);
-  return Math.min(ENEMY_LV_MAX, lv + GUARD_BONUS * w);
+function easeForLevel(lv, tier = 'com') {
+  return (EASE_MAX[tier] ?? 1) * (1 - smooth01((lv - 1) / ((EASE_END_LV[tier] || 30) - 1)));
 }
-function currentAiLevel() {
-  let st = 0;
-  try { st = loadStreak().streak || 0; } catch (_) { st = 0; }
-  return comAiLevel(currentEnemyLevel(), st);
+/** Behaviour of the COM for an enemy level in a difficulty tier ('com' = 普通, 'strong' = ランカー). */
+function comBehaviourFor(lv, tier = 'com') {
+  return { aiLv: Math.min(ENEMY_LV_MAX, lv + (SKILL_BONUS[tier] || 0)), ease: easeForLevel(lv, tier) };
 }
 /** 0..1 easing for an explorer (only the COM in a COM match; test bots never get it). */
 function aiEase(ex) {
   if (ex && typeof ex.skillOverride === 'number') return 0;
   if (S.mode !== 'com' || !ex || ex !== S.foe) return 0;
-  return easeForLevel(S._enemyLv || 1); // easing follows the real level (the guard only adds skill)
+  return S._ease || 0;
 }
 /** Extra wait after a COM step (a hesitation, now and then). */
 function aiPauseAfterStep(ex) {
@@ -2287,25 +2294,30 @@ function endGame(winner, reason) {
     searchClockPause();
     const searchMs = searchClockMs();
     S._lastSearchMs = searchMs;
-    S._rankLocal = applyComResult(iWon, searchMs);
-    refreshStreakUi();
-    const startP = S._rankStart;
-    S._rankStart = null;
-    (async () => {
-      try { if (startP) await startP; } catch (_) {}
-      try { S._rankServer = await submitComResult(iWon, searchMs); }
-      catch (_) { S._rankServer = { ok: false }; }
-      const ov = document.getElementById('result-overlay');
-      if (ov && ov.classList.contains('show')) {
-        paintResultRank({
-          searchMs,
-          windowMs: S._rankLocal && S._rankLocal.windowMs,
-          isPb: S._rankLocal && S._rankLocal.isPb,
-          prevBestMs: S._rankLocal && S._rankLocal.prevBestMs,
-          server: S._rankServer,
-        }, { won: iWon, com: true });
-      }
-    })();
+    // Only ランカーレベル counts for the 3連勝 ranking (普通レベル never touches the streak / ranking)
+    if (comTier() === 'strong') {
+      S._rankLocal = applyComResult(iWon, searchMs);
+      refreshStreakUi();
+      const startP = S._rankStart;
+      S._rankStart = null;
+      (async () => {
+        try { if (startP) await startP; } catch (_) {}
+        try { S._rankServer = await submitComResult(iWon, searchMs); }
+        catch (_) { S._rankServer = { ok: false }; }
+        const ov = document.getElementById('result-overlay');
+        if (ov && ov.classList.contains('show')) {
+          paintResultRank({
+            searchMs,
+            windowMs: S._rankLocal && S._rankLocal.windowMs,
+            isPb: S._rankLocal && S._rankLocal.isPb,
+            prevBestMs: S._rankLocal && S._rankLocal.prevBestMs,
+            server: S._rankServer,
+          }, { won: iWon, com: true });
+        }
+      })();
+    } else {
+      S._rankStart = null;
+    }
   }
   refreshEnemyLvUi();
   // Remaining life → points only on win
@@ -2529,7 +2541,7 @@ function showResultScreen(iWon, reasonText) {
     isPb: S._rankLocal && S._rankLocal.isPb,
     prevBestMs: S._rankLocal && S._rankLocal.prevBestMs,
     server: S._rankServer,
-  }, { won: iWon, com: S.mode === 'com' });
+  }, { won: iWon, com: S.mode === 'com' && comTier() === 'strong' });
   const lvEl = $('result-enemy-lv');
   if (lvEl) {
     const ch = S.mode === 'com' ? S._enemyLvChange : null;
@@ -2949,7 +2961,7 @@ const TUTORIAL_STEPS = [
   },
   {
     title: 'ランキング',
-    body: 'COM対戦で3回連続して勝つと、各試合の「探し始めから終わりまで」の時間の合計がランキングに載ります（短いほど上位、ミリ秒単位）。\n4連勝以降は、その連勝の中の直近3勝の合計がいちばん良いものが残ります。負けると連勝はリセット。対人戦は記録されません。',
+    body: 'ランカーレベルで3回連続して勝つと、各試合の「探し始めから終わりまで」の時間の合計がランキングに載ります（短いほど上位、ミリ秒単位）。\n4連勝以降は、その連勝の中の直近3勝の合計がいちばん良いものが残ります。負けると連勝はリセット。対人戦は記録されません。',
     tip: '2連勝すると「あと1勝でランキング挑戦！」と出ます。',
   },
 ];
@@ -3284,15 +3296,14 @@ function onReadySetup() {
 
   if (S.mode === 'com') {
     S._comMemory = loadComMemory();
-    S._aiLv = currentAiLevel();
     // COM house obeys exactly the same placement rules as the player's (validateHouse)
     for (let tries = 0; tries < 8; tries++) {
       S.theirHouse = generateComHouse(blueprint, {
         pathHeat: S._comMemory.pathHeat || {},
         level: S._comMemory.level || 1,
         // 敵Lv → trap-placement judgment only (same trap count / rules as the player)
-        skill: (S._aiLv - 1) / (ENEMY_LV_MAX - 1),
-        ease: easeForLevel(currentEnemyLevel()),
+        skill: (comBehaviourFor(currentEnemyLevel(), comTier()).aiLv - 1) / (ENEMY_LV_MAX - 1),
+        ease: comBehaviourFor(currentEnemyLevel(), comTier()).ease,
       });
       if (validateHouse(S.theirHouse, blueprint).ok) break;
     }
@@ -3357,7 +3368,7 @@ function startMatch() {
   // 対人戦 (online host): visit-log START now, abacus bc only when the match completes (endGame)
   if (S.phase !== 'match' && S.mode !== 'online-guest') {
     if (S.mode === 'online-host') { visitBattleStart('pvp'); S._pvpBcPending = true; }
-    else hitBattleCounter(S.mode === 'com' ? 'com' : null);
+    else hitBattleCounter(S.mode === 'com' ? (comTier() === 'strong' ? 'strong' : 'normal') : null);
   }
   S.phase = 'match';
   S.ended = false;
@@ -3388,8 +3399,7 @@ function startMatch() {
   S._pathHeatDirty = false;
   // 敵Lv is fixed for the whole match (from the record before this match)
   S._enemyLv = S.mode === 'com' ? currentEnemyLevel() : 0;
-  // How the COM actually plays: the shown level, except the 3連勝-guard match (see comAiLevel)
-  S._aiLv = S.mode === 'com' ? currentAiLevel() : 0;
+  { const bh = S.mode === 'com' ? comBehaviourFor(S._enemyLv, comTier()) : { aiLv: 0, ease: 0 }; S._aiLv = bh.aiLv; S._ease = bh.ease; }
   S._aiGap = S.mode === 'com' ? aiFirstDelayMs() : 0;
   S._enemyLvChange = null;
   if (S.foe) {
@@ -3450,11 +3460,14 @@ function startMatch() {
   S._rankServer = null;
   S._rankLocal = null;
   S._lastSearchMs = 0;
+  setRankContext(S.mode === 'com' && comTier() === 'strong');
   refreshStreakUi();
   if (S.mode === 'com') {
-    S._rankStart = beginComRankMatch();
+    if (comTier() === 'strong') {
+      S._rankStart = beginComRankMatch();
+      showAlmostMatchBanner();
+    }
     syncSearchClock();
-    showAlmostMatchBanner();
   }
 }
 
@@ -3618,7 +3631,7 @@ function bindControls() {
   bindTap($('btn-create'), () => { unlockAudio(); sfx('tap'); createRoom(); });
   bindTap($('btn-find'), () => { unlockAudio(); sfx('tap'); findOpponent(); });
   bindTap($('btn-search-retry'), () => { sfx('tap'); findOpponent(); });
-  bindTap($('btn-search-com'), () => { unlockAudio(); sfx('tap'); cancelQuickMatch(); S.mode = 'com'; startSetup(); });
+  bindTap($('btn-search-com'), () => { unlockAudio(); sfx('tap'); cancelQuickMatch(); S.mode = 'com'; S.comDiff = 'normal'; startSetup(); });
   bindTap($('btn-copy-code'), async () => {
     const code = $('room-code-display').textContent.trim();
     if (!/^\d{6}$/.test(code)) return;
@@ -3637,6 +3650,14 @@ function bindControls() {
     unlockAudio();
     sfx('tap');
     S.mode = 'com';
+    S.comDiff = 'normal';
+    startSetup();
+  });
+  bindTap($('btn-com-strong'), () => {
+    unlockAudio();
+    sfx('tap');
+    S.mode = 'com';
+    S.comDiff = 'strong';
     startSetup();
   });
   bindTap($('btn-tutorial'), () => {
@@ -3660,6 +3681,7 @@ function bindControls() {
     unlockAudio();
     sfx('tap');
     S.mode = 'com';
+    S.comDiff = 'normal';
     startSetup();
   });
   bindTap($('btn-join-go'), () => joinRoom());

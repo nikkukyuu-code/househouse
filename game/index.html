@@ -27,12 +27,12 @@
 })();
 </script>
   <meta charset="UTF-8" />
-<script>window.NK_I18N_CFG={"base": "../", "anchors": [[".title-logo .logo-top-row", "prepend"]], "css": ".title-logo .logo-top-row{padding-top:11px}"};</script><script src="../i18n/i18n.js?v=20261202150101"></script>
+<script>window.NK_I18N_CFG={"base": "../", "anchors": [[".title-logo .logo-top-row", "prepend"]], "css": ".title-logo .logo-top-row{padding-top:11px}"};</script><script src="../i18n/i18n.js?v=20261202154611"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E" />
 <!--nk-autoupdate--><script>
 /* 自動更新: 新しい版が公開されたら、安全なとき（タイトル画面など・試合中でない）だけ自動で読み込み直す。記録(localStorage)には触れない。 */
 (function () {
-  var PAGE_LABEL = '2026-12-02 15:15:59';
+  var PAGE_LABEL = '2026-12-02 15:46:11';
   var URL = '/househouse/version.json', KEY = 'nkReloadFor:househouse', EVERY = 60;
   function safe() { try { return !!(document.querySelector('#screen-title.active') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))); } catch (e) { return false; } }
   var busy = false;
@@ -60,7 +60,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta name="theme-color" content="#120e18" />
   <title>トリックハウスバトル</title>
-  <link rel="stylesheet" href="css/style.css?v=20261202150101" />
+  <link rel="stylesheet" href="css/style.css?v=20261202154611" />
 <link rel="apple-touch-icon" href="/househouse/apple-touch-icon.png" />
 <meta name="apple-mobile-web-app-title" content="ハウスバトル" />
 <script>
@@ -106,7 +106,7 @@
   } catch (e) {}
 })();
 </script>
-<script defer src="../nk-deco.js?v=20261202151559" data-hide="#screen-match.active,#screen-setup.active" data-pets="#screen-title.active" data-hat="#screen-title .logo-main|.screen.active h2" data-rank="#screen-ranking.active" data-anchor="#screen-title .logo-main"></script>
+<script defer src="../nk-deco.js?v=20261202154611" data-hide="#screen-match.active,#screen-setup.active" data-pets="#screen-title.active" data-hat="#screen-title .logo-main|.screen.active h2" data-rank="#screen-ranking.active" data-anchor="#screen-title .logo-main"></script>
 </head>
 <body>
   <div id="app">
@@ -155,14 +155,18 @@
       </h1>
       <nav class="nk-feat" aria-label="掲載サイト"><a class="nk-feat-a nk-feat-hh" href="https://game16.net/burage/rpg/rts/trick-house-battle/" target="_blank" rel="noopener"><span class="nk-feat-full">トリックハウスバトル – 無料ゲームnetで紹介中</span><span class="nk-feat-short">無料ゲームnetで紹介中</span></a><a class="nk-feat-a nk-feat-stb" href="https://game-ac.com/free/shooting/yoko/space-trick-battle/" target="_blank" rel="noopener"><span class="nk-feat-full">スペーストリックバトル – アクションゲームの庵で紹介中</span><span class="nk-feat-short">アクションゲームの庵で紹介中</span></a></nav>
       <div class="title-lv" id="title-lv">
-        <p class="tl-row" id="title-lv-com"><b class="tl-tier">COM</b><span class="tl-rate">勝率 --%<small>（0勝0敗）</small></span><span class="tl-lv">敵Lv 1</span></p>
+        <p class="tl-row" id="title-lv-com"><b class="tl-tier">普通レベル</b><span class="tl-rate">勝率 --%<small>（0勝0敗）</small></span><span class="tl-lv">敵Lv 1</span></p>
+        <p class="tl-row" id="title-lv-strong"><b class="tl-tier">ランカーレベル</b><span class="tl-rate">勝率 --%<small>（0勝0敗）</small></span><span class="tl-lv">敵Lv 1</span></p>
         <p class="title-streak" id="title-streak">連勝 0</p>
         <p class="tl-note">勝率が上がるほど、敵が強くなります（敵レベル 最高100）</p>
       </div>
       <p class="title-sub">自分の家に罠と宝箱を設置して、<br />お互いの家に行って宝箱を探しだせ！</p>
       <div class="title-points-row"><p class="title-points" id="title-points">ポイント 0</p><button type="button" class="btn btn-ghost btn-compact share-btn" data-share-btn data-share-title="トリックハウスバトル" data-share-text="ブラウザゲーム「トリックハウスバトル」 ほかのゲームもこちらから遊べます">📤 共有</button></div>
       <div class="btn-col">
-        <button type="button" class="btn btn-com" id="btn-com">COM対戦 <span class="btn-com-lv" id="btn-com-lv">敵Lv 1</span></button>
+        <div class="com-diff-row">
+          <button type="button" class="btn btn-com btn-com-normal" id="btn-com"><span class="cd-name">普通レベル<span class="cd-suf">（練習用）</span></span><span class="cd-tags"><span class="btn-com-lv" id="btn-com-lv">敵Lv 1</span></span></button>
+          <button type="button" class="btn btn-com btn-com-strong" id="btn-com-strong"><span class="cd-name">ランカーレベル<span class="cd-suf">（ランキング）</span></span><span class="cd-tags"><span class="cd-x3">ポイント×3</span><span class="btn-com-lv" id="btn-com-strong-lv">敵Lv 30</span></span></button>
+        </div>
         <button type="button" class="btn btn-rank" id="btn-ranking">🏆 ランキング</button>
         <button type="button" class="btn btn-ghost" id="btn-tutorial">チュートリアル</button>
         <button type="button" class="btn btn-secondary" id="btn-shop">家ショップ</button>
@@ -229,7 +233,7 @@
       <header class="rk-head">
         <button type="button" class="sub-back" data-back="btn-ranking-back" aria-label="タイトルへ戻る">◀ 戻る</button>
         <h2 class="rk-heading">🏆 ランキング</h2>
-        <p class="rk-desc">COM対戦で3連勝したときの、探し始めから終わりまでの合計時間（短いほど上位）。対人戦は対象外です。</p>
+        <p class="rk-desc">ランカーレベルで3連勝したときの、探し始めから終わりまでの合計時間（短いほど上位）。対人戦と普通レベルは対象外です。</p>
         <div class="rk-head-glow" aria-hidden="true"></div>
       </header>
       <div class="rk-nick">
@@ -259,7 +263,7 @@
         <details class="rk-help">
           <summary>メダルとルール</summary>
           <div class="rk-help-body">
-            <p>COM対戦に3回連続で勝つと、各試合の「探し始め（探索開始）から試合終了まで」の時間を足した合計が記録されます。短いほど上位です（ミリ秒単位）。</p>
+            <p>ランカーレベルで3回連続で勝つと、各試合の「探し始め（探索開始）から試合終了まで」の時間を足した合計が記録されます。短いほど上位です（ミリ秒単位）。普通レベルは記録されません。</p>
             <p>4連勝、5連勝と続いたときは、その連勝の中の「直近3勝」の合計がいちばん良いものとして残ります。負けると連勝は0に戻ります。対人戦（ネット・部屋）は記録されません。</p>
             <p>各期間（日間・週間・月間・年間）の1〜3位に、期間が終わった時点で金・銀・銅メダルが贈られます。週間は日曜0:00〜次の日曜0:00（日本時間）。</p>
             <div id="rk-medal-sample" class="rk-medal-sample"></div>
@@ -438,7 +442,7 @@
   </div>
 
   <footer id="game-meta" aria-label="バージョンとアクセス数">
-    <span class="ver-pre" style="white-space:nowrap">バージョン <span id="meta-version">2026-12-02 15:15:59</span></span>
+    <span class="ver-pre" style="white-space:nowrap">バージョン <span id="meta-version">2026-12-02 15:46:11</span></span>
     <span id="app-version">2026-12-02 15:15:59</span>
     <span class="meta-sep" aria-hidden="true">｜</span>
     <span id="meta-visits" class="meta-visits"><span class="meta-visits-label">アクセス</span> <img id="meta-visits-badge" alt="access" width="70" height="20" /></span>
@@ -447,7 +451,7 @@
   </footer>
 
   <script type="module">
-    import { init } from './js/game.js?v=20261202150101';
+    import { init } from './js/game.js?v=20261202154611';
     init().catch((e) => {
       console.error(e);
       const n = document.getElementById('peer-note');

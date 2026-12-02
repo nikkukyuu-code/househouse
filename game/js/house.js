@@ -1,4 +1,4 @@
-import { drawInterior } from './interior.js?v=20261202150101';
+import { drawInterior } from './interior.js?v=20261202154611';
 
 /**
  * トリックハウスバトル — House layout, placement, and rendering helpers
@@ -253,7 +253,7 @@ export const HOUSE_SKINS = [
   {
     id: 'cottage',
     name: 'こざっぱりした家',
-    price: 15,
+    price: 20,
     swatch: ['#f2e0b0', '#8a6548', '#c8d8a8'],
     ornaments: 'none',
     desc: 'カーテン・コンロ・木家具のあたたかさ',
@@ -261,7 +261,7 @@ export const HOUSE_SKINS = [
   {
     id: 'mansion',
     name: '洋館',
-    price: 40,
+    price: 50,
     swatch: ['#d8c8a8', '#5a4a3a', '#8a3040'],
     ornaments: 'trim',
     desc: '暖炉・シャンデリア・書棚の西洋館',
@@ -269,7 +269,7 @@ export const HOUSE_SKINS = [
   {
     id: 'villa',
     name: '大邸宅',
-    price: 80,
+    price: 100,
     swatch: ['#e8e4d8', '#f2eee4', '#d4af37'],
     ornaments: 'trim',
     desc: '絵画・観葉・金縁キャビネットの大邸',
@@ -277,7 +277,7 @@ export const HOUSE_SKINS = [
   {
     id: 'castle_keep',
     name: '天守風の館',
-    price: 150,
+    price: 180,
     swatch: ['#c8b090', '#4a4540', '#d4af37'],
     ornaments: 'keep',
     desc: '甲冑・旗・畳・3F玉座の天守',
@@ -285,7 +285,7 @@ export const HOUSE_SKINS = [
   {
     id: 'osaka',
     name: '大阪城風',
-    price: 250,
+    price: 300,
     swatch: ['#fff8e0', '#2a2420', '#d4af37'],
     ornaments: 'castle',
     desc: '金屏風・柱・朱絨毯・天守玉座',

@@ -1,9 +1,10 @@
 /**
- * トリックハウスバトル — online ranking client (COM 3-win search-time, lower is better).
+ * トリックハウスバトル — online ranking client (COM ランカーレベル 3-win search-time, lower is better;
+ * 普通レベル matches never touch the streak / ranking).
  * NEW localStorage keys only (never rename existing progress keys). Each has a -bak copy.
  */
-import { sealScore } from './seal.js?v=20261202150101';
-import { $, showScreen, attachScrollHint } from './ui.js?v=20261202150101';
+import { sealScore } from './seal.js?v=20261202154611';
+import { $, showScreen, attachScrollHint } from './ui.js?v=20261202154611';
 
 const PROD_API = 'https://house-ranking.nikkukyuu.workers.dev';
 const TEST_API = 'https://house-ranking-test.nikkukyuu.workers.dev';
@@ -330,6 +331,9 @@ export function medalShelf(entry, { compact = false, max = 12, scale = 1 } = {})
 }
 
 /* ---------- streak / HUD / result UI ---------- */
+/** true only during a ランカーレベル match (the only difficulty counted for the ranking): HUD streak + あと1勝 banner. */
+let _rankCtx = false;
+export function setRankContext(on) { _rankCtx = !!on; }
 export function refreshStreakUi() {
   ensureRankFxStyle();
   const s = loadStreak();
@@ -352,7 +356,7 @@ export function refreshStreakUi() {
   if (match) {
     match.textContent = `連勝 ${s.streak}`;
     match.classList.toggle('almost', s.streak === 2);
-    match.classList.toggle('hidden', false);
+    match.classList.toggle('hidden', !_rankCtx);
   }
 }
 
@@ -412,7 +416,7 @@ export function showAlmostMatchBanner() {
   const s = loadStreak();
   const el = $('match-almost');
   if (!el) return;
-  if (s.streak !== 2) { el.classList.add('hidden'); el.classList.remove('show'); return; }
+  if (!_rankCtx || s.streak !== 2) { el.classList.add('hidden'); el.classList.remove('show'); return; }
   el.textContent = 'あと1勝でランキング挑戦！';
   el.classList.remove('hidden');
   el.classList.add('show');
@@ -567,7 +571,7 @@ async function renderRanking() {
   if (!r.top || !r.top.length) {
     const li = document.createElement('li');
     li.className = 'rk-empty';
-    li.textContent = 'まだ記録がありません。COM対戦で3連勝すると載ります。';
+    li.textContent = 'まだ記録がありません。ランカーレベルで3連勝すると載ります。';
     list.appendChild(li);
   } else {
     r.top.forEach((row) => {
