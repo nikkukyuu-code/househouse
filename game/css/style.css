@@ -2289,3 +2289,48 @@ html, body, #app { height: var(--app-h, 100dvh); }
 #screen-title .nk-feat { max-width: 300px; padding: 0; }
 #screen-title .nk-feat-a { padding: 6px 8px; }
 
+/* compact one-row pills on game title/menu screens so the footer stays in view */
+.nk-feat-short { display: none; }
+#screen-menu .nk-feat,
+#screen-title .nk-feat,
+#scr-title .nk-feat,
+.start-card .nk-feat,
+#nkFeat.nk-feat {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 4px;
+  width: calc(100% - 10px);
+  max-width: 360px;
+  margin: 2px auto;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+#screen-menu .nk-feat-full,
+#screen-title .nk-feat-full,
+#scr-title .nk-feat-full,
+.start-card .nk-feat-full,
+#nkFeat .nk-feat-full { display: none; }
+#screen-menu .nk-feat-short,
+#screen-title .nk-feat-short,
+#scr-title .nk-feat-short,
+.start-card .nk-feat-short,
+#nkFeat .nk-feat-short { display: inline; }
+#screen-menu .nk-feat-a,
+#screen-title .nk-feat-a,
+#scr-title .nk-feat-a,
+.start-card .nk-feat-a,
+#nkFeat .nk-feat-a {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 5px;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  border-radius: 999px;
+  border-width: 1.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 0 rgba(0,0,0,.28);
+}
+
