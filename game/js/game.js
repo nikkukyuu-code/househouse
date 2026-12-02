@@ -9,20 +9,20 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261202001238';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202001238';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202001238';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202001238';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202001238';
+} from './house.js?v=20261202100928';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202100928';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202100928';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202100928';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202100928';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261202001238';
+} from './ranking.js?v=20261202100928';
 
-export const GAME_VERSION = '2026-12-02 00:12:38';
-export const GAME_VERSION_BUST = '20261202001238';
-export const GAME_BUILD_TIME = 1796137958196;
+export const GAME_VERSION = '2026-12-02 10:09:28';
+export const GAME_VERSION_BUST = '20261202100928';
+export const GAME_BUILD_TIME = 1796173768846;
 
 const blueprint = createBlueprint();
 

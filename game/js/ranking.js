@@ -2,8 +2,8 @@
  * トリックハウスバトル — online ranking client (COM 3-win search-time, lower is better).
  * NEW localStorage keys only (never rename existing progress keys). Each has a -bak copy.
  */
-import { sealScore } from './seal.js?v=20261202001238';
-import { $, showScreen, attachScrollHint } from './ui.js?v=20261202001238';
+import { sealScore } from './seal.js?v=20261202100928';
+import { $, showScreen, attachScrollHint } from './ui.js?v=20261202100928';
 
 const PROD_API = 'https://house-ranking.nikkukyuu.workers.dev';
 const TEST_API = 'https://house-ranking-test.nikkukyuu.workers.dev';
