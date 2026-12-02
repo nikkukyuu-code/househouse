@@ -1,4 +1,4 @@
-import { drawInterior } from './interior.js?v=20261202154611';
+import { drawInterior } from './interior.js?v=20261202160126';
 
 /**
  * トリックハウスバトル — House layout, placement, and rendering helpers

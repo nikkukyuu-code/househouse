@@ -9,20 +9,20 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261202154611';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202154611';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202154611';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202154611';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202154611';
+} from './house.js?v=20261202160126';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202160126';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202160126';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202160126';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202160126';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi, setRankContext,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261202154611';
+} from './ranking.js?v=20261202160126';
 
-export const GAME_VERSION = '2026-12-02 15:46:11';
-export const GAME_VERSION_BUST = '20261202154611';
-export const GAME_BUILD_TIME = 1796193971538;
+export const GAME_VERSION = '2026-12-02 16:01:26';
+export const GAME_VERSION_BUST = '20261202160126';
+export const GAME_BUILD_TIME = 1796194886570;
 
 const blueprint = createBlueprint();
 
@@ -662,7 +662,7 @@ function refreshComMemoryUi() {
 
 /* ---------- COM win rate → enemy level (敵Lv 1–100), two difficulties like スペーストリックバトル ----------
  * 普通レベル (練習用, tier key 'com' = the existing record, never reset) : Lv 1 … 70
- * ランカーレベル (ランキング, tier key 'strong', new)                     : Lv 1 … 100 (stronger than 普通 at the same Lv)
+ * ランカーレベル (ランキング, tier key 'strong', new)                     : Lv 30 … 100
  * Each difficulty has its OWN win/loss record. Only ランカーレベル counts for the 3連勝 ranking.
  * Record: COM matches ONLY (online / room / matchmaking / local practice are never counted).
  * Keys (never rename): COM_RECORD_KEY + COM_RECORD_BAK_KEY (previous value, written first).
@@ -671,7 +671,7 @@ function refreshComMemoryUi() {
  * Enemy level formula (smoothed so the first few matches don't jump):
  *   p  = (wins + 8) / (wins + losses + 16)      … Bayesian prior of 16 matches at 50%
  *   t  = clamp((p - 0.5) / 0.35, 0, 1)
- *   Lv = lo + round((hi - lo) * t)               … 普通 lo=1,hi=70 / ランカー lo=1,hi=100
+ *   Lv = lo + round((hi - lo) * t)               … 普通 lo=1,hi=70 / ランカー lo=30,hi=100
  *   → win rate ≤ 50% stays at the lowest level; a smoothed win rate of 85% reaches the top.
  * The level changes ONLY how the COM plays (step pace, missteps, how much it trusts what it has
  * learned the fair way, trap-placement judgment, floor hunches, and — below Lv30 — the easing) — never HP,
@@ -680,7 +680,7 @@ function refreshComMemoryUi() {
 const COM_RECORD_KEY = 'househouse-com-record-v1';
 const COM_RECORD_BAK_KEY = 'househouse-com-record-v1-bak';
 const COM_TIER_LABEL = { com: '普通レベル', strong: 'ランカーレベル' };
-const COM_LV_RANGE = { com: [1, 70], strong: [1, 100] };
+const COM_LV_RANGE = { com: [1, 70], strong: [30, 100] };
 /** Tier key of the difficulty chosen for the current / next COM match. */
 function comTier() { return S.comDiff === 'strong' ? 'strong' : 'com'; }
 const ENEMY_LV_MAX = 100;
@@ -1203,16 +1203,16 @@ function aiSkillT(ex) {
   return Math.max(0, Math.min(1, (lv - 1) / (ENEMY_LV_MAX - 1)));
 }
 
-/* ---------- Easy low levels (both difficulties) ----------
+/* ---------- Easy low levels (普通レベル only; ランカーレベル starts at Lv30 = normal strength) ----------
  * While the enemy level is low the COM is weak and it fades smoothly back to its full strength as the level rises:
  * slower steps, more missteps, occasional hesitation / detours, a short head-start delay, and a house whose
  * chest and traps are placed less cleverly (EASE, 1 at Lv1 → 0, smoothstep). Same HP / damage / trap count / rules.
  *   普通レベル  : EASE = easeCurve(Lv, end Lv30);                COM plays at skill Lv
- *   ランカーレベル: EASE = 0.85 × easeCurve(Lv, end Lv40);          COM plays at skill Lv+10  (stronger than 普通 at the same Lv)
+ *   ランカーレベル: no easing, no bonus (Lv ≥ 30 → EASE 0): COM plays at its plain level strength
  * Level → behaviour is decided once per match (S._aiLv = skill level, S._ease). */
-const EASE_END_LV = { com: 30, strong: 40 };
-const EASE_MAX = { com: 1, strong: 0.85 };
-const SKILL_BONUS = { com: 0, strong: 10 };
+const EASE_END_LV = { com: 30, strong: 30 };
+const EASE_MAX = { com: 1, strong: 0 };
+const SKILL_BONUS = { com: 0, strong: 0 };
 function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 function easeForLevel(lv, tier = 'com') {
   return (EASE_MAX[tier] ?? 1) * (1 - smooth01((lv - 1) / ((EASE_END_LV[tier] || 30) - 1)));
