@@ -9,20 +9,20 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261202134101';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202134101';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202134101';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202134101';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202134101';
+} from './house.js?v=20261202144539';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202144539';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202144539';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202144539';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202144539';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261202134101';
+} from './ranking.js?v=20261202144539';
 
-export const GAME_VERSION = '2026-12-02 14:22:39';
-export const GAME_VERSION_BUST = '20261202142239';
-export const GAME_BUILD_TIME = 1796188959553;
+export const GAME_VERSION = '2026-12-02 14:45:39';
+export const GAME_VERSION_BUST = '20261202144539';
+export const GAME_BUILD_TIME = 1796190339684;
 
 const blueprint = createBlueprint();
 
@@ -666,9 +666,9 @@ function refreshComMemoryUi() {
  * Counts never decrease: every save merges with what is stored (per tier, the record with more matches wins).
  *
  * Enemy level formula (smoothed so the first few matches don't jump):
- *   p  = (wins + 5) / (wins + losses + 10)      … Bayesian prior of 10 matches at 50%
+ *   p  = (wins + 8) / (wins + losses + 16)      … Bayesian prior of 16 matches at 50%
  *   Lv = 1 + round(99 * clamp((p - 0.5) / 0.35, 0, 1))
- *   → win rate ≤ 50% stays Lv1; Lv100 needs a smoothed win rate of 85% (e.g. 30勝0敗, 60勝8敗).
+ *   → win rate ≤ 50% stays Lv1; one early win ≈ Lv9, 2連勝 ≈ Lv17, 5連勝 ≈ Lv35; Lv100 needs a smoothed win rate of 85% (e.g. 50勝0敗).
  * The level changes ONLY how the COM plays (step pace, missteps, how much it trusts what it has
  * learned the fair way, trap-placement judgment, floor hunches) — never HP, damage, trap count,
  * rules or points. See aiSkillT() and generateComHouse(..., { skill }).
@@ -678,7 +678,7 @@ const COM_RECORD_BAK_KEY = 'househouse-com-record-v1-bak';
 const COM_TIER = 'com';
 const COM_TIER_LABEL = { com: 'COM' };
 const ENEMY_LV_MAX = 100;
-const ENEMY_LV_PRIOR = 10; // prior matches at 50%
+const ENEMY_LV_PRIOR = 16; // prior matches at 50% (a single early win moves the level only ~Lv9, not ~Lv14)
 const ENEMY_LV_SPAN = 0.35; // smoothed win rate 50% → Lv1, 85% → Lv100
 
 function cleanTierRec(o) {
@@ -1184,8 +1184,51 @@ const COM_RECALL_GAIN = 1.0;
 function aiSkillT(ex) {
   if (ex && typeof ex.skillOverride === 'number') return Math.max(0, Math.min(1, ex.skillOverride));
   if (S.mode !== 'com' || !ex || ex !== S.foe) return 0;
-  const lv = S._enemyLv || 1;
+  const lv = S._aiLv || S._enemyLv || 1;
   return Math.max(0, Math.min(1, (lv - 1) / (ENEMY_LV_MAX - 1)));
+}
+
+/* ---------- Easy low levels + 3連勝 guard ----------
+ * EASE (1 at Lv1 → 0 at Lv30, smoothstep): the COM is clearly beatable for first-timers —
+ * slower steps, more missteps, occasional hesitation / detours, a short head-start delay, and a house
+ * whose chest and traps are placed less cleverly. Same HP / damage / trap count / rules / points.
+ * GUARD: low levels are easy, so a fast 3連勝 ranking time would be too cheap. When the next win
+ * would extend the streak to 3 (streak ≥ 2 at match start) the COM plays at full Lv100 strength while the
+ * enemy level is ≤ Lv20, fading out smoothly to the normal level-based strength at Lv35.
+ * The shown 敵Lv / win-rate record are NOT affected (only how the COM plays). */
+const EASE_END_LV = 30;
+const GUARD_FULL_LV = 20;
+const GUARD_END_LV = 35;
+const GUARD_LV = 100;
+function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+function easeForLevel(lv) { return 1 - smooth01((lv - 1) / (EASE_END_LV - 1)); }
+function guardWeight(lv) { return 1 - smooth01((lv - GUARD_FULL_LV) / (GUARD_END_LV - GUARD_FULL_LV)); }
+/** Level the COM actually plays at (fractional). streak = current COM win streak before this match. */
+function comAiLevel(lv, streak) {
+  if ((streak || 0) < 2) return lv;
+  const w = guardWeight(lv);
+  return lv + (Math.max(lv, GUARD_LV) - lv) * w;
+}
+function currentAiLevel() {
+  let st = 0;
+  try { st = loadStreak().streak || 0; } catch (_) { st = 0; }
+  return comAiLevel(currentEnemyLevel(), st);
+}
+/** 0..1 easing for an explorer (only the COM in a COM match; test bots never get it). */
+function aiEase(ex) {
+  if (ex && typeof ex.skillOverride === 'number') return 0;
+  if (S.mode !== 'com' || !ex || ex !== S.foe) return 0;
+  return easeForLevel(S._aiLv || S._enemyLv || 1);
+}
+/** Extra wait after a COM step (a hesitation, now and then). */
+function aiPauseAfterStep(ex) {
+  const e = aiEase(ex);
+  if (e <= 0 || Math.random() >= 0.16 * e) return 0;
+  return Math.round(450 + Math.random() * 750);
+}
+/** Head-start delay before the COM's first step. */
+function aiFirstDelayMs() {
+  return Math.round(aiEase(S.foe) * 2400);
 }
 /**
  * Judgment level 0..1 = memory level (matches played, as before) raised toward 1 by skill:
@@ -1195,7 +1238,7 @@ function aiSkillT(ex) {
 function aiLvT(ex) {
   const memT = Math.min(1, (comMemoryLevel() - 1) / 10);
   const sk = aiSkillT(ex);
-  return memT + (1 - memT) * sk;
+  return (memT + (1 - memT) * sk) * (1 - 0.6 * aiEase(ex));
 }
 
 function aiEnterCost(ex, floor, x, y) {
@@ -1537,11 +1580,30 @@ function aiStep(ex) {
 
   // Small randomness so play isn't perfectly deterministic (a human misstep): 6% at 敵Lv1 → 3.5% at
   // Lv50 → 1% at Lv100 (never zero — still a person-like slip now and then)
-  if (Math.random() < 0.06 - 0.05 * aiSkillT(ex)) {
+  const easeNow = aiEase(ex);
+  if (Math.random() < 0.06 - 0.05 * aiSkillT(ex) + 0.14 * easeNow) {
     const shuffled = AI_DIRS.slice().sort(() => Math.random() - 0.5);
     for (const [dx, dy] of shuffled) {
       if (lastDx === -dx && lastDy === -dy && Math.random() < 0.7) continue;
       if (aiApplyStep(ex, { dx, dy })) return true;
+    }
+  }
+
+  // Easy levels: now and then wander off toward a random unexplored spot for a few steps (less efficient search)
+  if (easeNow > 0) {
+    const mm = ex.memory;
+    if (!mm.detour && Math.random() < 0.08 * easeNow) {
+      const un = aiFloorUnvisited(ex.floor, ex.visited);
+      if (un.length) { const g = un[(Math.random() * un.length) | 0]; mm.detour = { x: g.x, y: g.y, left: 5 + ((Math.random() * 7) | 0) }; }
+    }
+    if (mm.detour) {
+      const d = mm.detour;
+      if (--d.left < 0 || (ex.x === d.x && ex.y === d.y)) mm.detour = null;
+      else {
+        const st = aiBfsNextStep(ex, ex.floor, ex.x, ex.y, (x, y) => x === d.x && y === d.y, lastDx, lastDy);
+        if (aiApplyStep(ex, st)) return true;
+        mm.detour = null;
+      }
     }
   }
 
@@ -2682,6 +2744,10 @@ const MOVE_COOLDOWN_MS = 140;
  */
 const AI_EXPERT_STEP_MS = { base: 215, mid: 195, late: 172 };
 function aiStepIntervalMs(exArg) {
+  const ex0 = exArg || S.foe;
+  return Math.round(aiStepIntervalBase(ex0) * (1 + 0.8 * aiEase(ex0)));
+}
+function aiStepIntervalBase(exArg) {
   if (S.mode !== 'com') return 380;
   const ex = exArg || S.foe;
   const lv = comMemoryLevel();
@@ -2718,9 +2784,10 @@ function tick(ts) {
 
     if ((S.mode === 'local' || S.mode === 'com') && S.foe) {
       aiTimer += dt;
-      if (!isTrapLocked('foe') && aiTimer > Math.max(MOVE_COOLDOWN_MS, aiStepIntervalMs())) {
+      if (!isTrapLocked('foe') && aiTimer > Math.max(MOVE_COOLDOWN_MS, aiStepIntervalMs()) + (S._aiGap || 0)) {
         aiTimer = 0;
         aiStep(S.foe);
+        S._aiGap = aiPauseAfterStep(S.foe);
         checkHazards(S.foe, S.foeTriggered, (tr) => onTrapHit('foe', tr), () => onChestFound('foe'));
       }
     }
@@ -3217,13 +3284,15 @@ function onReadySetup() {
 
   if (S.mode === 'com') {
     S._comMemory = loadComMemory();
+    S._aiLv = currentAiLevel();
     // COM house obeys exactly the same placement rules as the player's (validateHouse)
     for (let tries = 0; tries < 8; tries++) {
       S.theirHouse = generateComHouse(blueprint, {
         pathHeat: S._comMemory.pathHeat || {},
         level: S._comMemory.level || 1,
         // 敵Lv → trap-placement judgment only (same trap count / rules as the player)
-        skill: (currentEnemyLevel() - 1) / (ENEMY_LV_MAX - 1),
+        skill: (S._aiLv - 1) / (ENEMY_LV_MAX - 1),
+        ease: easeForLevel(S._aiLv),
       });
       if (validateHouse(S.theirHouse, blueprint).ok) break;
     }
@@ -3319,6 +3388,9 @@ function startMatch() {
   S._pathHeatDirty = false;
   // 敵Lv is fixed for the whole match (from the record before this match)
   S._enemyLv = S.mode === 'com' ? currentEnemyLevel() : 0;
+  // How the COM actually plays: the shown level, except the 3連勝-guard match (see comAiLevel)
+  S._aiLv = S.mode === 'com' ? currentAiLevel() : 0;
+  S._aiGap = S.mode === 'com' ? aiFirstDelayMs() : 0;
   S._enemyLvChange = null;
   if (S.foe) {
     if (!S.foe.memory) {

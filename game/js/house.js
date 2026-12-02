@@ -1,4 +1,4 @@
-import { drawInterior } from './interior.js?v=20261202134101';
+import { drawInterior } from './interior.js?v=20261202144539';
 
 /**
  * トリックハウスバトル — House layout, placement, and rendering helpers
@@ -2961,7 +2961,9 @@ export function generateComHouse(blueprint, memoryBias = null) {
   // Same trap count / kinds / placement rules as the player's house — only WHERE it chooses changes.
   const memT = Math.min(1, (memLevel - 1) / 10);
   const skill = Math.max(0, Math.min(1, Number(memoryBias && memoryBias.skill) || 0));
-  const lvT = memT + (1 - memT) * skill;
+  // ease 0..1 (low 敵Lv only): less clever chest / trap placement, same trap count and rules
+  const ease = Math.max(0, Math.min(1, Number(memoryBias && memoryBias.ease) || 0));
+  const lvT = (memT + (1 - memT) * skill) * (1 - 0.6 * ease);
   const pathHeatMap = (memoryBias && memoryBias.pathHeat && typeof memoryBias.pathHeat === 'object')
     ? memoryBias.pathHeat
     : {};
@@ -2974,11 +2976,16 @@ export function generateComHouse(blueprint, memoryBias = null) {
       // Extra bias: prefer floor 2, then 1, rarely 0
       let bonus = c.floor * 6;
       if (c.floor === FLOORS - 1) bonus += 4;
-      return { c, s: dist(c) + bonus + Math.random() * 3 };
+      return { c, s: dist(c) + bonus + Math.random() * (3 + ease * 16) };
     })
     .sort((a, b) => b.s - a.s);
-  const topN = Math.max(4, Math.min(12, (chestCandidates.length * 0.25) | 0));
-  const chest = chestCandidates[(Math.random() * topN) | 0].c;
+  const topN = Math.max(4, Math.min(12, (chestCandidates.length * 0.25) | 0)) + Math.round(ease * 14);
+  let chest = chestCandidates[(Math.random() * topN) | 0].c;
+  if (ease > 0 && Math.random() < ease * 0.9) {
+    // Easy levels: often hide the chest on the lower two floors (nearer to find)
+    const easyPool = cells.filter((c) => c.floor <= 1 && !(c.floor === spawn.floor && c.x === spawn.x && c.y === spawn.y));
+    if (easyPool.length) chest = easyPool[(Math.random() * easyPool.length) | 0];
+  }
 
   const used = new Set([`${chest.floor},${chest.x},${chest.y}`]);
   const spawnKey = `${spawn.floor},${spawn.x},${spawn.y}`;
@@ -3149,7 +3156,7 @@ export function generateComHouse(blueprint, memoryBias = null) {
     if (c.floor > chest.floor) s -= 4;
     else if (c.floor > 0) s += 1;
     // Less random at high Lv; 敵Lv skill halves the leftover noise at Lv100 (fewer careless placements)
-    s += Math.random() * (1.2 - lvT * 0.4) * (1 - skill * 0.5);
+    s = s * (1 - 1.3 * ease) + Math.random() * (1.2 - lvT * 0.4) * (1 - skill * 0.5) + Math.random() * ease * 8;
     return s;
   }
 
@@ -3206,7 +3213,7 @@ export function generateComHouse(blueprint, memoryBias = null) {
   // --- Quota placement (fill catch spots first) ---
   // 1) bombs on spawn-exit / first-room-exit (more at higher Lv / pathHeat)
   {
-    const spawnQuota = 3 + (lvT >= 0.4 ? 1 : 0) + (lvT >= 0.8 ? 1 : 0); // 3..5
+    const spawnQuota = Math.max(0, 3 + (lvT >= 0.4 ? 1 : 0) + (lvT >= 0.8 ? 1 : 0) - Math.round(ease * 2.4)); // 3..5 (easy levels: 1)
     const pool = ranked(nearSpawnExit, (c) => heatOf(c) * 8 + pathHabit(c) * (2 + lvT * 3) + trapScore(c));
     let n = 0;
     for (const { c } of pool) {
@@ -3219,7 +3226,7 @@ export function generateComHouse(blueprint, memoryBias = null) {
 
   // 2) ~2–3 bombs on door-adjacent (any floor, prefer path to chest; spread floors)
   {
-    const doorQuota = 2 + (lvT >= 0.3 ? 1 : 0) + ((Math.random() < 0.45 + lvT * 0.2) ? 1 : 0); // 2..4
+    const doorQuota = Math.max(1, 2 + (lvT >= 0.3 ? 1 : 0) + ((Math.random() < 0.45 + lvT * 0.2) ? 1 : 0) - Math.round(ease * 2)); // 2..4 (easy levels: 1)
     const usedDoorFloors = new Set();
     const pool = ranked(
       (c) => isAdjTo(c, T.DOOR) && !nearSpawnExit(c) && c.floor <= chest.floor,
@@ -3264,10 +3271,11 @@ export function generateComHouse(blueprint, memoryBias = null) {
         (c.floor > 0 ? 3 : 1)
     );
     const stairFloors = new Set();
+    const stairQuota = 2 - Math.round(ease);
     let n = 0;
     // First pass: one per floor
     for (const { c } of pool) {
-      if (traps.length >= want || n >= 2) break;
+      if (traps.length >= want || n >= stairQuota) break;
       if (!canPlace(c)) continue;
       if (stairFloors.has(c.floor)) continue;
       placeTrap(c);
@@ -3276,7 +3284,7 @@ export function generateComHouse(blueprint, memoryBias = null) {
     }
     // Second pass: fill remaining stairs quota
     for (const { c } of pool) {
-      if (traps.length >= want || n >= 2) break;
+      if (traps.length >= want || n >= stairQuota) break;
       if (!canPlace(c)) continue;
       placeTrap(c);
       n += 1;
@@ -3289,9 +3297,10 @@ export function generateComHouse(blueprint, memoryBias = null) {
       const cd = Math.abs(c.x - chest.x) + Math.abs(c.y - chest.y);
       return (4 - cd) * 3 + heatOf(c) * 4 + trapScore(c);
     });
+    const chestQuota = 2 - Math.round(ease * 1.4);
     let n = 0;
     for (const { c } of pool) {
-      if (traps.length >= want || n >= 2) break;
+      if (traps.length >= want || n >= chestQuota) break;
       if (!canPlace(c)) continue;
       placeTrap(c);
       n += 1;
