@@ -2596,3 +2596,49 @@ html, body, #app { height: var(--app-h, 100dvh); }
   #screen-ranking .rk-row::after,
   #screen-ranking .rk-crown { animation: none !important; }
 }
+
+/* ===== ランキング名前の見切れ防止（絵文字・金の行でも必ず見える） ===== */
+#screen-ranking .rk-pos,
+#screen-ranking .rk-name,
+#screen-ranking .rk-score { position: relative; z-index: 1; }
+#screen-ranking .rk-name {
+  flex: 1 1 auto;
+  min-width: 3.5em;
+  max-width: 100%;
+}
+#screen-ranking .rk-nm-t {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+  font-weight: 800;
+  font-synthesis: none;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.48);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic",
+    "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  color: #fff8e8;
+}
+#screen-ranking .rk-row.top1 .rk-name,
+#screen-ranking .rk-row.top2 .rk-name,
+#screen-ranking .rk-row.top3 .rk-name,
+#screen-ranking .rk-row.top1 .rk-nm-t,
+#screen-ranking .rk-row.top2 .rk-nm-t,
+#screen-ranking .rk-row.top3 .rk-nm-t { font-weight: 800; }
+#screen-ranking .rk-row.top1 .rk-nm-t { color: #fffef4; }
+#screen-ranking .rk-row.top2 .rk-nm-t { color: #f6f8ff; }
+#screen-ranking .rk-row.top3 .rk-nm-t { color: #fff0e0; }
+#screen-ranking .rk-nm-t.rk-nm-short {
+  font-size: 1.4em;
+  font-weight: 400;
+  width: max-content;
+  max-width: 100%;
+  padding: 1px 10px;
+}
+#screen-ranking .rk-you { color: #ffe08a; text-shadow: 0 1px 2px #000; }

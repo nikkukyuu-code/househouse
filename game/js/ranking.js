@@ -2,8 +2,8 @@
  * トリックハウスバトル — online ranking client (COM 3-win search-time, lower is better).
  * NEW localStorage keys only (never rename existing progress keys). Each has a -bak copy.
  */
-import { sealScore } from './seal.js?v=20261202131417';
-import { $, showScreen, attachScrollHint } from './ui.js?v=20261202131417';
+import { sealScore } from './seal.js?v=20261202134101';
+import { $, showScreen, attachScrollHint } from './ui.js?v=20261202134101';
 
 const PROD_API = 'https://house-ranking.nikkukyuu.workers.dev';
 const TEST_API = 'https://house-ranking-test.nikkukyuu.workers.dev';
@@ -593,8 +593,12 @@ async function renderRanking() {
       name.className = 'rk-name';
       const nt = document.createElement('span');
       nt.className = 'rk-nm-t';
-      // 自分の行は端末の（サーバー確定済み）最新名を使う
-      nt.textContent = (row.id === myId && meId.nickname ? meId.nickname : row.nickname) || DEFAULT_NICK;
+      // 自分の行は端末の（サーバー確定済み）最新名を使う。name/nick も見る（本番は nickname）
+      const nick = (row.id === myId && meId.nickname
+        ? meId.nickname
+        : (row.nickname || row.name || row.nick)) || DEFAULT_NICK;
+      nt.textContent = nick;
+      if (Array.from(String(nick)).length <= 2) nt.classList.add('rk-nm-short');
       if (row.id === myId) {
         const you = document.createElement('small');
         you.className = 'rk-you';
