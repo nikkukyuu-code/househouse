@@ -9,20 +9,20 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261202144539';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202144539';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202144539';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202144539';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202144539';
+} from './house.js?v=20261202150101';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202150101';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202150101';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202150101';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202150101';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261202144539';
+} from './ranking.js?v=20261202150101';
 
-export const GAME_VERSION = '2026-12-02 14:45:39';
-export const GAME_VERSION_BUST = '20261202144539';
-export const GAME_BUILD_TIME = 1796190339684;
+export const GAME_VERSION = '2026-12-02 15:01:01';
+export const GAME_VERSION_BUST = '20261202150101';
+export const GAME_BUILD_TIME = 1796191261513;
 
 const blueprint = createBlueprint();
 
@@ -1189,17 +1189,17 @@ function aiSkillT(ex) {
 }
 
 /* ---------- Easy low levels + 3連勝 guard ----------
- * EASE (1 at Lv1 → 0 at Lv30, smoothstep): the COM is clearly beatable for first-timers —
+ * EASE (1 at Lv1 → 0 at Lv50, smoothstep): the COM is clearly beatable for first-timers —
  * slower steps, more missteps, occasional hesitation / detours, a short head-start delay, and a house
  * whose chest and traps are placed less cleverly. Same HP / damage / trap count / rules / points.
  * GUARD: low levels are easy, so a fast 3連勝 ranking time would be too cheap. When the next win
- * would extend the streak to 3 (streak ≥ 2 at match start) the COM plays at full Lv100 strength while the
+ * would extend the streak to 3 (streak ≥ 2 at match start) the COM plays +15 levels stronger (skill only; the low-level easing stays) while the
  * enemy level is ≤ Lv20, fading out smoothly to the normal level-based strength at Lv35.
  * The shown 敵Lv / win-rate record are NOT affected (only how the COM plays). */
-const EASE_END_LV = 30;
+const EASE_END_LV = 50;
 const GUARD_FULL_LV = 20;
 const GUARD_END_LV = 35;
-const GUARD_LV = 100;
+const GUARD_BONUS = 15; // +15 levels of skill (not a jump to Lv100)
 function smooth01(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 function easeForLevel(lv) { return 1 - smooth01((lv - 1) / (EASE_END_LV - 1)); }
 function guardWeight(lv) { return 1 - smooth01((lv - GUARD_FULL_LV) / (GUARD_END_LV - GUARD_FULL_LV)); }
@@ -1207,7 +1207,7 @@ function guardWeight(lv) { return 1 - smooth01((lv - GUARD_FULL_LV) / (GUARD_END
 function comAiLevel(lv, streak) {
   if ((streak || 0) < 2) return lv;
   const w = guardWeight(lv);
-  return lv + (Math.max(lv, GUARD_LV) - lv) * w;
+  return Math.min(ENEMY_LV_MAX, lv + GUARD_BONUS * w);
 }
 function currentAiLevel() {
   let st = 0;
@@ -1218,7 +1218,7 @@ function currentAiLevel() {
 function aiEase(ex) {
   if (ex && typeof ex.skillOverride === 'number') return 0;
   if (S.mode !== 'com' || !ex || ex !== S.foe) return 0;
-  return easeForLevel(S._aiLv || S._enemyLv || 1);
+  return easeForLevel(S._enemyLv || 1); // easing follows the real level (the guard only adds skill)
 }
 /** Extra wait after a COM step (a hesitation, now and then). */
 function aiPauseAfterStep(ex) {
@@ -3292,7 +3292,7 @@ function onReadySetup() {
         level: S._comMemory.level || 1,
         // 敵Lv → trap-placement judgment only (same trap count / rules as the player)
         skill: (S._aiLv - 1) / (ENEMY_LV_MAX - 1),
-        ease: easeForLevel(S._aiLv),
+        ease: easeForLevel(currentEnemyLevel()),
       });
       if (validateHouse(S.theirHouse, blueprint).ok) break;
     }
