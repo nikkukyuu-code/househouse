@@ -32,7 +32,7 @@
 <!--nk-autoupdate--><script>
 /* 自動更新: 新しい版が公開されたら、安全なとき（タイトル画面など・試合中でない）だけ自動で読み込み直す。記録(localStorage)には触れない。 */
 (function () {
-  var PAGE_LABEL = '2026-12-03 02:29:16';
+  var PAGE_LABEL = '2026-12-03 05:12:26';
   var URL = '/househouse/version.json', KEY = 'nkReloadFor:househouse', EVERY = 60;
   function safe() { try { return !!(document.querySelector('#screen-title.active') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))); } catch (e) { return false; } }
   var busy = false;
@@ -106,7 +106,7 @@
   } catch (e) {}
 })();
 </script>
-<script defer src="../nk-deco.js?v=20261203022916" data-hide="#screen-match.active,#screen-setup.active" data-pets="#screen-title.active" data-hat="#screen-title .logo-main|.screen.active h2" data-rank="#screen-ranking.active" data-anchor="#screen-title .logo-main"></script>
+<script defer src="../nk-deco.js?v=20261203051226" data-hide="#screen-match.active,#screen-setup.active" data-pets="#screen-title.active" data-hat="#screen-title .logo-main|.screen.active h2" data-rank="#screen-ranking.active" data-anchor="#screen-title .logo-main"></script>
 </head>
 <body>
   <div id="app">
@@ -442,8 +442,8 @@
   </div>
 
   <footer id="game-meta" aria-label="バージョンとアクセス数">
-    <span class="ver-pre" style="white-space:nowrap">バージョン <span id="meta-version">2026-12-03 02:29:16</span></span>
-    <span id="app-version">2026-12-03 02:29:16</span>
+    <span class="ver-pre" style="white-space:nowrap">バージョン <span id="meta-version">2026-12-03 05:12:26</span></span>
+    <span id="app-version">2026-12-03 05:12:26</span>
     <span class="meta-sep" aria-hidden="true">｜</span>
     <span id="meta-visits" class="meta-visits"><span class="meta-visits-label">アクセス</span> <img id="meta-visits-badge" alt="access" width="70" height="20" /></span>
     <span class="meta-sep" aria-hidden="true" hidden>｜</span>
