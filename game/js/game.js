@@ -9,20 +9,20 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261202160126';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202160126';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202160126';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202160126';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202160126';
+} from './house.js?v=20261202192355';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202192355';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202192355';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202192355';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202192355';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi, setRankContext,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261202160126';
+} from './ranking.js?v=20261202192355';
 
-export const GAME_VERSION = '2026-12-02 16:01:26';
-export const GAME_VERSION_BUST = '20261202160126';
-export const GAME_BUILD_TIME = 1796194886570;
+export const GAME_VERSION = '2026-12-02 19:23:55';
+export const GAME_VERSION_BUST = '20261202192355';
+export const GAME_BUILD_TIME = 1796207035074;
 
 const blueprint = createBlueprint();
 
@@ -1205,7 +1205,7 @@ function aiSkillT(ex) {
 
 /* ---------- Easy low levels (普通レベル only; ランカーレベル starts at Lv30 = normal strength) ----------
  * While the enemy level is low the COM is weak and it fades smoothly back to its full strength as the level rises:
- * slower steps, more missteps, occasional hesitation / detours, a short head-start delay, and a house whose
+ * a touch slower steps (≤1.2×), human slips at forks (wrong-looking way, short 0.2–0.5 s "which way?" pause, going to look at another room first), and a house whose
  * chest and traps are placed less cleverly (EASE, 1 at Lv1 → 0, smoothstep). Same HP / damage / trap count / rules.
  *   普通レベル  : EASE = easeCurve(Lv, end Lv30);                COM plays at skill Lv
  *   ランカーレベル: no easing, no bonus (Lv ≥ 30 → EASE 0): COM plays at its plain level strength
@@ -1222,20 +1222,35 @@ function comBehaviourFor(lv, tier = 'com') {
   return { aiLv: Math.min(ENEMY_LV_MAX, lv + (SKILL_BONUS[tier] || 0)), ease: easeForLevel(lv, tier) };
 }
 /** 0..1 easing for an explorer (only the COM in a COM match; test bots never get it). */
+const FORK_MISS = 0.12; // extra chance, at a fork, to take a random way instead of the best one (× ease)
+const DETOUR_P = 0.16; // per step: go look at another (random unexplored) spot first (× ease)
 function aiEase(ex) {
   if (ex && typeof ex.skillOverride === 'number') return 0;
   if (S.mode !== 'com' || !ex || ex !== S.foe) return 0;
   return S._ease || 0;
 }
-/** Extra wait after a COM step (a hesitation, now and then). */
+/** Open (walkable) ways onward from the COM's cell, not counting the way it just came from (a fork has ≥ 2). */
+function aiForwardOptions(ex) {
+  const m = ex && ex.memory;
+  return aiNeighbors(ex.floor, ex.x, ex.y)
+    .filter((n) => !(m && m.lastDx === -n.dx && m.lastDy === -n.dy));
+}
+/** Easy levels: a short, human "which way?" pause (0.2–0.5 s) at a fork only — never a long stop, never mid-corridor. */
 function aiPauseAfterStep(ex) {
   const e = aiEase(ex);
-  if (e <= 0 || Math.random() >= 0.16 * e) return 0;
-  return Math.round(450 + Math.random() * 750);
+  const mm = ex && ex.memory;
+  if (e <= 0 || !mm) return 0;
+  if (mm.pauseCool > 0) { mm.pauseCool--; return 0; } // never stop-and-go: at most one pause per ~7 steps
+  if (Math.random() >= 0.45 * e) return 0;
+  // a real choice: at least two ways onward that it has not walked yet
+  const fresh = aiForwardOptions(ex).filter((n) => !(ex.visited && ex.visited.has(`${ex.floor},${n.x},${n.y}`)));
+  if (fresh.length < 2) return 0;
+  mm.pauseCool = 6;
+  return Math.round(200 + Math.random() * 300);
 }
-/** Head-start delay before the COM's first step. */
+/** No head-start delay: the COM starts walking right away (a person starts moving at once). */
 function aiFirstDelayMs() {
-  return Math.round(aiEase(S.foe) * 2400);
+  return 0;
 }
 /**
  * Judgment level 0..1 = memory level (matches played, as before) raised toward 1 by skill:
@@ -1588,10 +1603,13 @@ function aiStep(ex) {
   // Small randomness so play isn't perfectly deterministic (a human misstep): 6% at 敵Lv1 → 3.5% at
   // Lv50 → 1% at Lv100 (never zero — still a person-like slip now and then)
   const easeNow = aiEase(ex);
-  if (Math.random() < 0.06 - 0.05 * aiSkillT(ex) + 0.14 * easeNow) {
+  // Easy levels add the human slip where people actually slip: at a fork (takes a wrong-looking way),
+  // not random jitter in a corridor.
+  const atFork = easeNow > 0 && aiForwardOptions(ex).length >= 2;
+  if (Math.random() < 0.06 - 0.05 * aiSkillT(ex) + (atFork ? FORK_MISS * easeNow : 0)) {
     const shuffled = AI_DIRS.slice().sort(() => Math.random() - 0.5);
     for (const [dx, dy] of shuffled) {
-      if (lastDx === -dx && lastDy === -dy && Math.random() < 0.7) continue;
+      if (lastDx === -dx && lastDy === -dy && Math.random() < (easeNow > 0 ? 1 : 0.7)) continue; // easy levels: never ping-pong
       if (aiApplyStep(ex, { dx, dy })) return true;
     }
   }
@@ -1599,7 +1617,7 @@ function aiStep(ex) {
   // Easy levels: now and then wander off toward a random unexplored spot for a few steps (less efficient search)
   if (easeNow > 0) {
     const mm = ex.memory;
-    if (!mm.detour && Math.random() < 0.08 * easeNow) {
+    if (!mm.detour && Math.random() < DETOUR_P * easeNow) {
       const un = aiFloorUnvisited(ex.floor, ex.visited);
       if (un.length) { const g = un[(Math.random() * un.length) | 0]; mm.detour = { x: g.x, y: g.y, left: 5 + ((Math.random() * 7) | 0) }; }
     }
@@ -2757,7 +2775,7 @@ const MOVE_COOLDOWN_MS = 140;
 const AI_EXPERT_STEP_MS = { base: 215, mid: 195, late: 172 };
 function aiStepIntervalMs(exArg) {
   const ex0 = exArg || S.foe;
-  return Math.round(aiStepIntervalBase(ex0) * (1 + 0.8 * aiEase(ex0)));
+  return Math.round(aiStepIntervalBase(ex0) * (1 + 0.2 * aiEase(ex0)));
 }
 function aiStepIntervalBase(exArg) {
   if (S.mode !== 'com') return 380;
