@@ -2,8 +2,8 @@
  * トリックハウスバトル — online ranking client (COM 3-win search-time, lower is better).
  * NEW localStorage keys only (never rename existing progress keys). Each has a -bak copy.
  */
-import { sealScore } from './seal.js?v=20261202121151';
-import { $, showScreen, attachScrollHint } from './ui.js?v=20261202121151';
+import { sealScore } from './seal.js?v=20261202122756';
+import { $, showScreen, attachScrollHint } from './ui.js?v=20261202122756';
 
 const PROD_API = 'https://house-ranking.nikkukyuu.workers.dev';
 const TEST_API = 'https://house-ranking-test.nikkukyuu.workers.dev';
@@ -572,15 +572,52 @@ async function renderRanking() {
   } else {
     r.top.forEach((row) => {
       const li = document.createElement('li');
-      li.className = 'rk-row' + (row.id === myId ? ' mine' : '');
-      const years = row.years && row.years.length ? ` <small class="rk-years">${row.years.join(', ')}</small>` : '';
-      li.innerHTML = `<span class="rk-pos">${row.rank}</span><span class="rk-name"></span><span class="rk-score">${formatRankTime(row.ms)}</span>${years}`;
+      const rank = Number(row.rank) || 0;
+      li.className = 'rk-row'
+        + (row.id === myId ? ' mine me' : '')
+        + (rank === 1 ? ' top1' : rank === 2 ? ' top2' : rank === 3 ? ' top3' : rank && rank <= 10 ? ' top10' : '');
+      const pos = document.createElement('span');
+      pos.className = 'rk-pos';
+      if (rank === 1) {
+        const crown = document.createElement('i');
+        crown.className = 'rk-crown';
+        crown.setAttribute('aria-hidden', 'true');
+        crown.textContent = '👑';
+        pos.appendChild(crown);
+      }
+      const num = document.createElement('span');
+      num.className = 'rk-pos-n';
+      num.textContent = String(row.rank);
+      pos.appendChild(num);
+      const name = document.createElement('span');
+      name.className = 'rk-name';
+      const nt = document.createElement('span');
+      nt.className = 'rk-nm-t';
       // 自分の行は端末の（サーバー確定済み）最新名を使う
-      li.querySelector('.rk-name').textContent = (row.id === myId && meId.nickname ? meId.nickname : row.nickname) || DEFAULT_NICK;
+      nt.textContent = (row.id === myId && meId.nickname ? meId.nickname : row.nickname) || DEFAULT_NICK;
+      if (row.id === myId) {
+        const you = document.createElement('small');
+        you.className = 'rk-you';
+        you.textContent = '（あなた）';
+        nt.appendChild(you);
+      }
+      name.appendChild(nt);
+      const score = document.createElement('span');
+      score.className = 'rk-score';
+      score.textContent = formatRankTime(row.ms);
+      if (row.years && row.years.length) {
+        const ys = document.createElement('small');
+        ys.className = 'rk-years';
+        ys.textContent = row.years.join(', ');
+        score.appendChild(ys);
+      }
+      li.append(pos, name, score);
       list.appendChild(li);
     });
   }
   if (meBox) {
+    meBox.classList.toggle('has-me', !!r.me);
+    meBox.classList.toggle('no-me', !r.me);
     if (r.me) meBox.textContent = `あなたの順位　${r.me.rank}位　/　${r.total}人中　${formatRankTime(r.me.ms)}`;
     else meBox.textContent = r.total ? `あなたの記録はまだありません（参加 ${r.total}人）` : 'あなたの記録はまだありません';
   }
