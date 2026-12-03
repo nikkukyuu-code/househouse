@@ -20,9 +20,9 @@ import {
   retryPending, formatRankTime,
 } from './ranking.js?v=20261202192355';
 
-export const GAME_VERSION = '2026-12-03 22:24:02';
-export const GAME_VERSION_BUST = '20261203222402';
-export const GAME_BUILD_TIME = 1796304242975;
+export const GAME_VERSION = '2026-12-04 01:27:03';
+export const GAME_VERSION_BUST = '20261204012703';
+export const GAME_BUILD_TIME = 1796315223311;
 
 const blueprint = createBlueprint();
 
@@ -840,6 +840,16 @@ function awardMatchPointsFromHp(iWon) {
   }
   return gained;
 }
+
+/* サンタのポイント（nk-santa-pt.js）：サーバーが決めたポイントを足す（タイトル表示中だけ出る） */
+window.__nkAddPt = (n) => {
+  const gain = Math.max(0, Math.min(100, Math.floor(Number(n) || 0)));
+  if (!gain) return null;
+  const total = loadPoints() + gain;
+  savePoints(total);
+  try { refreshPointsUi(); } catch { /* ignore */ }
+  return loadPoints();
+};
 
 function refreshPointsUi(gained) {
   const total = loadPoints();
