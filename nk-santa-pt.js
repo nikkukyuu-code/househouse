@@ -411,15 +411,17 @@
 
   /* ---------- clear of menu buttons / min 44px hit ---------- */
   var BTN_SEL = 'button,a,input,select,textarea,label,summary,[role=button],[onclick],.nk-lang-wrap,.nk-lang-btn,.nk-lang-list,.menu-btn,.btn,.uibtn,.mini,.hub-link,.share-btn';
+  /* Also treat whole clickable panels as blocked (CPU対戦ブロック、menu-panel、ハウスの btn-col など)。ボタン本体だけだと見出しのすぐ上が空扱いになり、コインが「普通レベル」にかぶる。 */
+  var PANEL_SEL = '.cpu-diff-block,#com-rank-panel,.com-rank-panel,.menu-panel,.menu-footer,.hub-row,.btn-col,.title-lv,.title-points-row';
   var MIN_HIT = 44, HIT_R = MIN_HIT / 2;
   function isMenuBtn(el) {
     if (!el || !el.closest) return false;
     if (el.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg,.nsp-tip,.nsp-fx,.nsp-big,.xm-hat')) return false;
     return !!el.closest(BTN_SEL);
   }
-  function menuBoxes() {
-    var out = [], L, i, e, r, st;
-    try { L = document.querySelectorAll(BTN_SEL); } catch (err) { return out; }
+  function menuBoxes(btnsOnly) {
+    var out = [], L, i, e, r, st, sel = btnsOnly ? BTN_SEL : (BTN_SEL + ',' + PANEL_SEL);
+    try { L = document.querySelectorAll(sel); } catch (err) { return out; }
     for (i = 0; i < L.length; i++) {
       e = L[i];
       if (e.closest && e.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg,.xm-hat')) continue;
@@ -441,9 +443,9 @@
     }
     return null;
   }
-  function placeClear(x, y, hw, preferDir) {
+  function placeClear(x, y, hw, preferDir, btnsOnly) {
     hw = hw || HIT_R;
-    var boxes = menuBoxes(), ww = W(), hh = H();
+    var boxes = menuBoxes(!!btnsOnly), ww = W(), hh = H();
     function clamp(px, py) {
       return { x: Math.max(hw + 2, Math.min(ww - hw - 2, px)), y: Math.max(hw + 2, Math.min(hh - hw - 2, py)) };
     }
@@ -570,7 +572,7 @@
   function hitInfo() {
     function rec(el, n) {
       if (!el || el.style.display === 'none') return null;
-      var r = el.getBoundingClientRect(), hit = boxHits(r.left, r.top, r.right, r.bottom, menuBoxes(), 0);
+      var r = el.getBoundingClientRect(), hit = boxHits(r.left, r.top, r.right, r.bottom, menuBoxes(true), 0);
       return { n: n, w: Math.round(r.width), h: Math.round(r.height), l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), over: hit && (hit.name || true) };
     }
     return { santa: rec(santaPad, 'santa'), cat: rec(petPads.cat, 'cat'), dog: rec(petPads.dog, 'dog'), coins: coins.map(function (c) { return rec(c.el, c.kind); }) };
@@ -588,6 +590,8 @@
       var tier = coinTier(j.q), sz = coinSize(j.q), hw = sz.hw, vis = sz.vis;
       var dir = x < W() / 2 ? -1 : 1, p = placeClear(x, y, hw, dir);
       while (!p && hw > 22) { hw -= 4; vis = Math.max(26, vis - 8); p = placeClear(x, y, hw, dir); }
+      hw = Math.max(22, hw); vis = Math.max(26, vis);
+      if (!p) p = placeClear(x, y, hw, dir, true);
       if (!p) p = { x: Math.max(hw + 2, Math.min(W() - hw - 2, x)), y: Math.max(hw + 2, Math.min(H() - hw - 2, y)) };
       var b = nodeOf('button', 'xm-santa nsp-coin' + (kind === 'santa' ? '' : ' pet') + (isBox ? ' box' : '') + ' tier-' + tier);
       b.type = 'button'; b.setAttribute('aria-label', 'coin');
