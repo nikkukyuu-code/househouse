@@ -113,6 +113,7 @@
         try { total = window.__nkAddPt(j.pt); } catch (e) {}
         j.total = total;
         if (typeof total === 'number') countPt(total - j.pt, total, kind === 'gift' ? 2200 : 1100);
+        try { if (window.__nkVisitUi) window.__nkVisitUi('santa_pt', kind === 'gift' ? 'gift@' + box : kind, j.pt); } catch (e) {}   /* 訪問ログ（獲得の通知用） */
       }
       return j || { ok: false };
     });
