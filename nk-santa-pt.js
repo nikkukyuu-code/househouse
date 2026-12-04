@@ -99,9 +99,11 @@
       if (kind === 'gift' && ST.boxes.indexOf(box) >= 0) return Promise.resolve({ ok: false, error: 'box' });
       ST.left[kind]--; if (kind === 'gift') ST.boxes.push(box);
       var R = DEMO_R[GAME], rg = kind === 'santa' ? R.santa : kind === 'gift' ? R.gift : (ST.period === 'gift' ? R.petGift : R.pet);
-      var pt = rg[0] + Math.floor(Math.random() * (rg[1] - rg[0] + 1));
-      if (window.__nkSantaDemoQ != null) pt = Math.round(rg[0] + (rg[1] - rg[0]) * window.__nkSantaDemoQ);
-      var dj = { ok: true, demo: true, pt: pt, q: (pt - rg[0]) / (rg[1] - rg[0]), min: rg[0], max: rg[1], kind: kind, box: box };
+      var pt0 = rg[0] + Math.floor(Math.random() * (rg[1] - rg[0] + 1));
+      if (window.__nkSantaDemoQ != null) pt0 = Math.round(rg[0] + (rg[1] - rg[0]) * window.__nkSantaDemoQ);
+      var q0 = (pt0 - rg[0]) / Math.max(1, rg[1] - rg[0]);
+      var pt = (kind !== 'gift' && q0 >= 0.9) ? pt0 * 3 : pt0;
+      var dj = { ok: true, demo: true, pt: pt, q: q0, min: rg[0], max: rg[1], kind: kind, box: box };
       if (apply !== false) applyAward(dj);
       return Promise.resolve(dj);
     }
@@ -127,13 +129,29 @@
     try { if (!j.demo && window.__nkVisitUi) window.__nkVisitUi('santa_pt', j.kind === 'gift' ? 'gift@' + (j.box || '') : (j.kind || ''), j.pt); } catch (e) {}
     return j;
   }
+  function awardQ(j) {
+    if (!j) return 0.5;
+    var q = j.q, pt = j.pt, min = j.min, max = j.max;
+    if (typeof q === 'number' && isFinite(q)) {
+      if (q >= 0 && q <= 1) return q;
+      if (q > 1) return 1;
+    }
+    if (typeof pt === 'number' && typeof min === 'number' && typeof max === 'number' && max > min) {
+      if (pt > max) {
+        var qq = (pt / 3 - min) / (max - min);
+        if (qq >= 0.9) return Math.max(0, Math.min(1, qq));
+      }
+      return Math.max(0, Math.min(1, (pt - min) / (max - min)));
+    }
+    return 0.5;
+  }
   function coinTier(q) {
     q = (typeof q === 'number') ? q : 0.5;
     return q >= 0.9 ? 'top' : (q >= 0.7 ? 'high' : (q >= 0.35 ? 'mid' : 'low'));
   }
   function coinSize(q) {
     q = (typeof q === 'number' && isFinite(q)) ? Math.max(0, Math.min(1, q)) : 0.5;
-    var vis = Math.round(48 * (0.8 + 0.6 * q));
+    var vis = Math.round(48 * 0.7 * (0.8 + 0.6 * q));
     var hw = Math.max(22, Math.round(vis / 2 + 6));
     return { vis: vis, hw: hw };
   }
@@ -145,21 +163,21 @@
     '.xm-santa.nsp-coin,.xm-santa.nsp-dlg,.xm-santa.nsp-hit{pointer-events:auto}',
     '.xm-santa-hit{pointer-events:none!important}',
     '.nsp-hit{position:fixed;z-index:10001;pointer-events:auto;background:transparent;padding:0;border:0;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
-    '.nsp-coin{position:fixed;z-index:10002;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
-    '.nsp-coin i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7b0 0 18%,#ffd84a 30%,#e8a81a 70%,#b87800 100%);box-shadow:0 0 0 2px #a86a00 inset,0 0 14px 4px rgba(255,214,80,.8);animation:nspSpin 1.1s linear infinite}',
+    '.nsp-coin{position:fixed;z-index:10002;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
+    '.nsp-coin i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7b0 0 18%,#ffd84a 30%,#e8a81a 70%,#b87800 100%);box-shadow:0 0 0 2px #a86a00 inset,0 0 10px 3px rgba(255,214,80,.8);animation:nspSpin 1.1s linear infinite}',
     '.nsp-coin i:after{content:"★";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 22px/1 sans-serif;color:#a86a00}',
-    '.nsp-coin.tier-low{width:48px;height:48px;margin:-24px 0 0 -24px}',
-    '.nsp-coin.tier-low i{width:38px;height:38px;margin:-19px 0 0 -19px;background:radial-gradient(circle at 35% 30%,#f0d0a0 0 18%,#c47a3a 32%,#8a4a18 70%,#5a2e0c 100%);box-shadow:0 0 0 2px #5a2e0c inset,0 0 10px 3px rgba(180,100,40,.55)}',
-    '.nsp-coin.tier-low i:after{font-size:16px;color:#6a3a10}',
-    '.nsp-coin.tier-mid{width:56px;height:56px;margin:-28px 0 0 -28px}',
-    '.nsp-coin.tier-mid i{width:48px;height:48px;margin:-24px 0 0 -24px;background:radial-gradient(circle at 35% 30%,#fff 0 16%,#e8eef4 30%,#9aa4b0 68%,#5a6570 100%);box-shadow:0 0 0 2px #5a6570 inset,0 0 12px 4px rgba(200,210,220,.8)}',
-    '.nsp-coin.tier-mid i:after{font-size:22px;color:#4a5560}',
-    '.nsp-coin.tier-high{width:64px;height:64px;margin:-32px 0 0 -32px}',
-    '.nsp-coin.tier-high i{width:54px;height:54px;margin:-27px 0 0 -27px;background:radial-gradient(circle at 35% 30%,#fff7b0 0 18%,#ffd84a 30%,#e8a81a 70%,#b87800 100%);box-shadow:0 0 0 2px #a86a00 inset,0 0 16px 5px rgba(255,214,80,.9)}',
-    '.nsp-coin.tier-high i:after{font-size:24px;color:#a86a00}',
-    '.nsp-coin.tier-top{width:72px;height:72px;margin:-36px 0 0 -36px}',
-    '.nsp-coin.tier-top i{width:62px;height:62px;margin:-31px 0 0 -31px;background:conic-gradient(#ff5a7a,#ffd23a,#5ae07a,#5ac8ff,#c07aff,#ff5a7a);box-shadow:0 0 0 2px #fff inset,0 0 18px 6px rgba(255,120,255,.55),0 0 32px 10px rgba(80,200,255,.4);animation:nspSpin 1.1s linear infinite,nspRainbow 1.2s linear infinite}',
-    '.nsp-coin.tier-top i:after{font-size:28px;color:#fff;text-shadow:0 0 6px #000}',
+    '.nsp-coin.tier-low{width:44px;height:44px;margin:-22px 0 0 -22px}',
+    '.nsp-coin.tier-low i{width:27px;height:27px;margin:-13.5px 0 0 -13.5px;background:radial-gradient(circle at 35% 30%,#f0d0a0 0 18%,#c47a3a 32%,#8a4a18 70%,#5a2e0c 100%);box-shadow:0 0 0 2px #5a2e0c inset,0 0 8px 2px rgba(180,100,40,.55)}',
+    '.nsp-coin.tier-low i:after{font-size:11px;color:#6a3a10}',
+    '.nsp-coin.tier-mid{width:44px;height:44px;margin:-22px 0 0 -22px}',
+    '.nsp-coin.tier-mid i{width:34px;height:34px;margin:-17px 0 0 -17px;background:radial-gradient(circle at 35% 30%,#fff 0 16%,#e8eef4 30%,#9aa4b0 68%,#5a6570 100%);box-shadow:0 0 0 2px #5a6570 inset,0 0 9px 3px rgba(200,210,220,.8)}',
+    '.nsp-coin.tier-mid i:after{font-size:15px;color:#4a5560}',
+    '.nsp-coin.tier-high{width:45px;height:45px;margin:-22.5px 0 0 -22.5px}',
+    '.nsp-coin.tier-high i{width:38px;height:38px;margin:-19px 0 0 -19px;background:radial-gradient(circle at 35% 30%,#fff7b0 0 18%,#ffd84a 30%,#e8a81a 70%,#b87800 100%);box-shadow:0 0 0 2px #a86a00 inset,0 0 12px 4px rgba(255,214,80,.9)}',
+    '.nsp-coin.tier-high i:after{font-size:17px;color:#a86a00}',
+    '.nsp-coin.tier-top{width:50px;height:50px;margin:-25px 0 0 -25px}',
+    '.nsp-coin.tier-top i{width:43px;height:43px;margin:-21.5px 0 0 -21.5px;background:conic-gradient(#ff5a7a,#ffd23a,#5ae07a,#5ac8ff,#c07aff,#ff5a7a);box-shadow:0 0 0 2px #fff inset,0 0 13px 4px rgba(255,120,255,.55),0 0 22px 7px rgba(80,200,255,.4);animation:nspSpin 1.1s linear infinite,nspRainbow 1.2s linear infinite}',
+    '.nsp-coin.tier-top i:after{font-size:20px;color:#fff;text-shadow:0 0 6px #000}',
     '@keyframes nspRainbow{0%{filter:hue-rotate(0deg) brightness(1.15)}100%{filter:hue-rotate(360deg) brightness(1.15)}}',
     '.nsp-coin.box i{border-radius:6px;animation:nspBob 1s ease-in-out infinite;background:linear-gradient(90deg,transparent 42%,#ffd23a 42% 58%,transparent 58%),linear-gradient(0deg,transparent 42%,#ffd23a 42% 58%,transparent 58%),#e23a4a;box-shadow:0 0 0 2px #8a1020 inset,0 0 12px 4px rgba(255,214,80,.7)}',
     '.nsp-coin.box i:after{content:""}',
@@ -600,11 +618,13 @@
     claim(kind, null, false).then(function (j) {
       var ix = coins.indexOf(slot); if (ix >= 0) coins.splice(ix, 1);
       if (!(j && j.ok && j.pt > 0)) return;
-      var tier = coinTier(j.q), sz = coinSize(j.q), hw = sz.hw, vis = sz.vis;
-      var dir = x < W() / 2 ? -1 : 1, p = placeClear(x, y, hw, dir);
-      while (!p && hw > 22) { hw -= 4; vis = Math.max(26, vis - 8); p = placeClear(x, y, hw, dir); }
+      var qv = awardQ(j), tier = coinTier(qv), sz = coinSize(qv), hw = sz.hw, vis = sz.vis;
+      var dir = x < W() / 2 ? -1 : 1, p = placeClear(x, y, hw, dir) || placeClear(x, y, hw, dir, true);
+      while (!p && hw > 22) {
+        hw -= 4; vis = Math.max(26, vis - 8);
+        p = placeClear(x, y, hw, dir) || placeClear(x, y, hw, dir, true);
+      }
       hw = Math.max(22, hw); vis = Math.max(26, vis);
-      if (!p) p = placeClear(x, y, hw, dir, true);
       if (!p) p = { x: Math.max(hw + 2, Math.min(W() - hw - 2, x)), y: Math.max(hw + 2, Math.min(H() - hw - 2, y)) };
       var b = nodeOf('button', 'xm-santa nsp-coin' + (kind === 'santa' ? '' : ' pet') + (isBox ? ' box' : '') + ' tier-' + tier);
       b.type = 'button'; b.setAttribute('aria-label', 'coin');
