@@ -297,6 +297,11 @@
     var L = document.querySelectorAll(PT_SEL), i;
     for (i = 0; i < L.length; i++) { var e = L[i]; e.classList.remove('nsp-pulse'); void e.offsetWidth; e.classList.add('nsp-pulse'); if (getComputedStyle(e).display === 'inline') e.style.display = 'inline-block'; }
   }
+  function trailSpark(x, y) {
+    var cols = ['#fff7c8', '#ffd23a', '#fff', '#7ae0ff', '#ff8ad0'];
+    parts.push({ x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 50, vy: -30 - Math.random() * 50, r: 2 + Math.random() * 2.8, life: 0.28 + Math.random() * 0.2, t: 0, coin: Math.random() < 0.35, col: cols[(Math.random() * cols.length) | 0], sp: Math.random() * 10 });
+    fxStart();
+  }
   function flyTo(x0, y0, x1, y1, n) {
     var i;
     for (i = 0; i < n; i++) {
@@ -611,6 +616,29 @@
 
   /* ---------- coins (santa fall / pets) ---------- */
   var coins = [];
+  function coinOrigin(kind, fbX, fbY) {
+    var D = deco(), q, b, P, p, sc, sg, top, feet;
+    if (kind === 'santa') {
+      q = D && D.santa && D.santa();
+      b = D && D.santaBox && D.santaBox();
+      if (q) {
+        sc = q.sc || 1;
+        sg = q.side < 0 ? 1 : -1;
+        return { x: q.x + sg * (-12) * sc, y: q.y - 14 * sc };
+      }
+      if (b) return { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2 };
+    } else if (kind === 'cat' || kind === 'dog') {
+      P = D && D.pets && D.pets();
+      p = P && P[kind];
+      top = D && D.top && D.top();
+      if (p) {
+        sc = kind === 'cat' ? 0.7 : 1;
+        feet = top != null ? top + 94 : fbY + 24;
+        return { x: p.x + (p.shx || 0), y: feet - 32 * sc };
+      }
+    }
+    return { x: fbX, y: fbY };
+  }
   function spawnCoin(kind, x, y, isBox) {
     for (var i = 0; i < coins.length; i++) if (coins[i].kind === kind) return null;   /* one at a time per source */
     var slot = { kind: kind, pending: true, busy: true, el: null, award: null };
@@ -631,10 +659,20 @@
       b.appendChild(nodeOf('i'));
       fitCoinEl(b, hw, vis);
       document.body.appendChild(b);
-      var C = { kind: kind, el: b, x: p.x, y: p.y - 36, gy: p.y, vy: -260, t: 0, landed: false, busy: false, award: j, tier: tier, hw: hw };
+      var o = coinOrigin(kind, x, y);
+      var dist = Math.sqrt((p.x - o.x) * (p.x - o.x) + (p.y - o.y) * (p.y - o.y));
+      var flyDur = Math.max(0.62, Math.min(0.88, 0.66 + dist / 900));
+      var arcH = Math.max(70, Math.min(160, 55 + dist * 0.32));
+      var kickDir = (p.x - o.x >= 0 ? 1 : -1);
+      if (Math.abs(p.x - o.x) < 48) kickDir = (o.x < W() / 2 ? 1 : -1);
+      var kick = (Math.abs(p.x - o.x) < 48 ? 56 : 24) * kickDir;
+      burst(o.x, o.y, kind === 'santa' ? 18 : 14, false);
+      var C = { kind: kind, el: b, x: o.x, y: o.y, x0: o.x, y0: o.y, x1: p.x, y1: p.y, gy: p.y, fly: 0, flyDur: flyDur, arcH: arcH, kick: kick, trailAcc: 0, landT: 0, t: 0, landed: false, busy: false, award: j, tier: tier, hw: hw };
       coins.push(C);
-      b.style.left = p.x + 'px'; b.style.top = C.y + 'px';
+      b.style.left = o.x + 'px'; b.style.top = o.y + 'px';
+      b.style.transform = 'scale(.4)';
       b.style.pointerEvents = 'none';
+      b.style.zIndex = '10005';
       guardPointer(b, function (e) { e.preventDefault(); e.stopPropagation(); takeCoin(C); });
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
       animCoins();
@@ -647,12 +685,29 @@
     var dt = Math.min(0.05, (ts - coinLast) / 1000), i, C; coinLast = ts;
     for (i = coins.length - 1; i >= 0; i--) {
       C = coins[i]; C.t += dt;
-      if (!C.landed) {
-        C.vy += 900 * dt; C.y += C.vy * dt;
-        if (C.y >= C.gy) { C.y = C.gy; if (C.vy > 160) C.vy = -C.vy * 0.35; else { C.vy = 0; C.landed = true; C.el.style.pointerEvents = 'auto'; } }
-        C.el.style.top = C.y + 'px';
+      if (!C.landed && C.el && C.flyDur) {
+        C.fly += dt;
+        var k = Math.min(1, C.fly / C.flyDur), u = k * k * (3 - 2 * k), pop;
+        C.x = C.x0 + (C.x1 - C.x0) * u + Math.sin(Math.PI * k) * (C.kick || 0);
+        C.y = C.y0 + (C.y1 - C.y0) * u - Math.sin(Math.PI * k) * C.arcH;
+        pop = k < 0.12 ? (0.55 + 0.55 * (k / 0.12)) : (k > 0.88 ? (1.08 - 0.08 * ((k - 0.88) / 0.12)) : 1);
+        C.el.style.left = C.x + 'px'; C.el.style.top = C.y + 'px';
+        C.el.style.transform = 'scale(' + pop + ')';
+        C.trailAcc += dt;
+        if (C.trailAcc >= 0.028) { C.trailAcc = 0; trailSpark(C.x, C.y); }
+        if (k >= 1) {
+          C.x = C.x1; C.y = C.y1; C.landed = true; C.landT = 0;
+          C.el.style.left = C.x + 'px'; C.el.style.top = C.y + 'px';
+          C.el.style.transform = '';
+          C.el.style.zIndex = '';
+          C.el.style.pointerEvents = 'auto';
+        }
+      } else if (!C.landed && C.el) {
+        C.y = C.gy || C.y; C.landed = true; C.landT = 0;
+        C.el.style.top = C.y + 'px'; C.el.style.pointerEvents = 'auto';
       }
-      if (C.t > 14 && !C.busy) { if (C.award && C.landed) takeCoin(C); else if (!C.pending) removeCoin(C, true); }
+      if (C.landed) C.landT = (C.landT || 0) + dt;
+      if (C.landed && C.landT > 14 && !C.busy) { if (C.award) takeCoin(C); else if (!C.pending) removeCoin(C, true); }
     }
     coinRaf = coins.length ? requestAnimationFrame(coinLoop) : 0;
   }
