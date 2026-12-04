@@ -20,8 +20,8 @@ import {
   retryPending, formatRankTime,
 } from './ranking.js?v=20261202192355';
 
-export const GAME_VERSION = '2026-12-04 01:33:09';
-export const GAME_VERSION_BUST = '20261204013309';
+export const GAME_VERSION = '2026-12-04 21:32:54';
+export const GAME_VERSION_BUST = '20261204213254';
 export const GAME_BUILD_TIME = 1796315589457;
 
 const blueprint = createBlueprint();

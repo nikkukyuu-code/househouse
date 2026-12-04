@@ -162,8 +162,9 @@
   css.textContent = [
     '.xm-santa.nsp-coin,.xm-santa.nsp-dlg,.xm-santa.nsp-hit{pointer-events:auto}',
     '.xm-santa-hit{pointer-events:none!important}',
+    '.nk-snow,.nk-pets,.xm-garland,.xm-cane,.xm-banner,.xm-hat,.xm-corner,.xm-glow,.title-scene,.title-moon{pointer-events:none!important}',
     '.nsp-hit{position:fixed;z-index:10001;pointer-events:auto;background:transparent;padding:0;border:0;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
-    '.nsp-coin{position:fixed;z-index:10002;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
+    '.nsp-coin{position:fixed;z-index:10020;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     '.nsp-coin i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7b0 0 18%,#ffd84a 30%,#e8a81a 70%,#b87800 100%);box-shadow:0 0 0 2px #a86a00 inset,0 0 10px 3px rgba(255,214,80,.8);animation:nspSpin 1.1s linear infinite}',
     '.nsp-coin i:after{content:"★";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 22px/1 sans-serif;color:#a86a00}',
     '.nsp-coin.tier-low{width:44px;height:44px;margin:-22px 0 0 -22px}',
@@ -188,7 +189,7 @@
     '.nsp-coin.fade{transition:opacity .6s;opacity:0}',
     '@keyframes nspSpin{0%{transform:scaleX(1)}50%{transform:scaleX(.25)}100%{transform:scaleX(1)}}',
     '@keyframes nspBob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-3px) rotate(6deg)}}',
-    '.nsp-dlg{position:fixed;z-index:10003;box-sizing:border-box;width:min(300px,calc(100vw - 16px));padding:12px 12px 10px;border-radius:16px;background:#fffdf6;color:#3a1a10;border:3px solid #d92b2b;box-shadow:0 6px 24px rgba(0,0,0,.35),0 0 0 3px #fff inset;font:600 15px/1.35 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Noto Sans",sans-serif;text-align:center;animation:nspPop .28s ease-out}',
+    '.nsp-dlg{position:fixed;z-index:10030;box-sizing:border-box;width:min(300px,calc(100vw - 16px));padding:12px 12px 10px;border-radius:16px;background:#fffdf6;color:#3a1a10;border:3px solid #d92b2b;box-shadow:0 6px 24px rgba(0,0,0,.35),0 0 0 3px #fff inset;font:600 15px/1.35 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Noto Sans",sans-serif;text-align:center;animation:nspPop .28s ease-out}',
     '.nsp-dlg .q{font-size:17px;font-weight:800;margin:0 26px 2px;overflow-wrap:anywhere}',
     '.nsp-dlg .p{font-size:12.5px;font-weight:600;color:#7a4a30;margin-bottom:8px;overflow-wrap:anywhere}',
     '.nsp-dlg .p.nsp-pt-num{margin:6px 0 2px;font-family:"Arial Black",Arial,"Helvetica Neue",system-ui,sans-serif;font-weight:900;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;font-size:clamp(26px,7.2vw,36px);line-height:1.1;letter-spacing:.02em;color:#1a0800;-webkit-text-fill-color:#1a0800;-webkit-text-stroke:0;paint-order:normal;text-shadow:none;overflow-wrap:normal}',
@@ -208,16 +209,16 @@
     '.nsp-dlg .demo,.nsp-tip .demo{display:block;font-size:11px;font-weight:600;color:#a05030;margin-top:4px}',
     '@keyframes nspPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}',
     '@keyframes nspShake{0%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}100%{transform:rotate(-8deg)}}',
-    '.nsp-tip{position:fixed;z-index:10003;box-sizing:border-box;max-width:min(260px,calc(100vw - 16px));padding:6px 10px;border-radius:12px;background:rgba(255,253,246,.96);color:#3a1a10;border:2px solid #d92b2b;font:700 13px/1.3 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;text-align:center;pointer-events:none;animation:nspPop .2s ease-out;overflow-wrap:anywhere}',
-    '.nsp-fx{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:10004;pointer-events:none}',
-    '.nsp-big{position:fixed;z-index:10005;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:none;font-size:clamp(36px,11vw,72px);line-height:1;white-space:nowrap;animation:nspBig 2.6s ease-out forwards}',
+    '.nsp-tip{position:fixed;z-index:10030;box-sizing:border-box;max-width:min(260px,calc(100vw - 16px));padding:6px 10px;border-radius:12px;background:rgba(255,253,246,.96);color:#3a1a10;border:2px solid #d92b2b;font:700 13px/1.3 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;text-align:center;pointer-events:none;animation:nspPop .2s ease-out;overflow-wrap:anywhere}',
+    '.nsp-fx{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:10025;pointer-events:none}',
+    '.nsp-big{position:fixed;z-index:10035;left:50%;top:42%;transform:translate(-50%,-50%);pointer-events:none;font-size:clamp(36px,11vw,72px);line-height:1;white-space:nowrap;animation:nspBig 2.6s ease-out forwards}',
     '.nsp-big.small{font-size:clamp(28px,8vw,42px);-webkit-text-stroke:2.5px #140800;animation:nspSmall 1.5s ease-out forwards}',
     '@keyframes nspBig{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}12%{transform:translate(-50%,-50%) scale(1.25) rotate(4deg);opacity:1}22%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{transform:translate(-50%,-50%) scale(1.04);opacity:1}100%{transform:translate(-50%,-80%) scale(.7);opacity:0}}',
     '@keyframes nspSmall{0%{transform:translate(-50%,-50%) scale(.5);opacity:0}15%{transform:translate(-50%,-50%) scale(1.12);opacity:1}75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-80%) scale(.92);opacity:0}}',
     '.nsp-pulse{animation:nspPulse 1.4s ease-out}',
     '@keyframes nspPulse{0%{transform:scale(1);filter:none}15%{transform:scale(1.18);filter:drop-shadow(0 0 8px #ffd23a) brightness(1.4)}40%{transform:scale(.96)}60%{transform:scale(1.08);filter:drop-shadow(0 0 6px #ffd23a)}100%{transform:scale(1);filter:none}}',
-    '.nsp-pt-pop{z-index:10005!important;pointer-events:none!important;animation:nspPtPop 2.05s ease-in-out;will-change:transform,filter;filter:drop-shadow(0 0 14px #ffd23a)}',
-    '.nsp-pt-pop{position:fixed!important;right:auto!important;bottom:auto!important;margin:0!important;z-index:10005!important;pointer-events:none!important;box-sizing:border-box}',
+    '.nsp-pt-pop{z-index:10035!important;pointer-events:none!important;animation:nspPtPop 2.05s ease-in-out;will-change:transform,filter;filter:drop-shadow(0 0 14px #ffd23a)}',
+    '.nsp-pt-pop{position:fixed!important;right:auto!important;bottom:auto!important;margin:0!important;z-index:10035!important;pointer-events:none!important;box-sizing:border-box}',
     '.nsp-pt-pop.origin-tr{transform-origin:100% 0% !important}',
     '.nsp-pt-pop.origin-tl{transform-origin:0 0% !important}',
     '.nsp-pt-pop.origin-r{transform-origin:100% 50% !important}',
@@ -226,9 +227,9 @@
     '@media (min-width:800px){.nsp-pt-pop{animation-name:nspPtPopWide}}',
     '@keyframes nspPtPopWide{0%{transform:scale(1);filter:brightness(1)}8%{transform:scale(1.42);filter:brightness(1.5) drop-shadow(0 0 16px #ffe36a)}16%{transform:scale(1.22)}32%{transform:scale(1.38);filter:brightness(1.55) drop-shadow(0 0 18px #ffd23a)}78%{transform:scale(1.28)}100%{transform:scale(1);filter:none}}',
     '.nsp-pt-plus,.nsp-big{font-family:"Arial Black",Arial,"Helvetica Neue",system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:900;font-style:normal;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;letter-spacing:.03em;color:#fffef4;-webkit-text-fill-color:#fffef4;-webkit-text-stroke:3px #140800;paint-order:stroke fill;text-shadow:0 1px 0 #000,0 3px 0 #0a0500,0 0 10px rgba(255,230,120,.9),0 0 22px rgba(255,180,40,.7);background:none}',
-    '.nsp-pt-plus{position:fixed;z-index:10006;pointer-events:none;box-sizing:border-box;max-width:calc(100vw - 16px);padding:4px 6px;font-size:clamp(30px,9vw,48px);line-height:1.05;white-space:nowrap;overflow:visible;animation:nspPtPlus 2.05s ease-out forwards}',
+    '.nsp-pt-plus{position:fixed;z-index:10036;pointer-events:none;box-sizing:border-box;max-width:calc(100vw - 16px);padding:4px 6px;font-size:clamp(30px,9vw,48px);line-height:1.05;white-space:nowrap;overflow:visible;animation:nspPtPlus 2.05s ease-out forwards}',
     '@keyframes nspPtPlus{0%{transform:scale(.4);opacity:0}12%{transform:scale(1.18);opacity:1}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.88) translateY(-10px)}}',
-    '.nsp-pt-halo{position:fixed;z-index:10004;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,220,80,.7) 0 28%,rgba(255,180,40,.2) 55%,transparent 70%);animation:nspPtHalo 2.05s ease-out forwards}',
+    '.nsp-pt-halo{position:fixed;z-index:10025;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,220,80,.7) 0 28%,rgba(255,180,40,.2) 55%,transparent 70%);animation:nspPtHalo 2.05s ease-out forwards}',
     '@keyframes nspPtHalo{0%{transform:scale(.4);opacity:0}12%{transform:scale(1);opacity:1}80%{opacity:.85}100%{transform:scale(1.15);opacity:0}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -376,7 +377,7 @@
     clone.style.margin = '0';
     clone.style.transformOrigin = ox + ' ' + oy;
     clone.style.pointerEvents = 'none';
-    clone.style.zIndex = '10005';
+    clone.style.zIndex = '10035';
     document.body.appendChild(clone);
     el.style.opacity = '0';
     var halo = nodeOf('div', 'xm-santa nsp-pt-halo'), hs = Math.max(120, Math.max(r.width, r.height) * 3.2);
@@ -449,7 +450,22 @@
   var BTN_SEL = 'button,a,input,select,textarea,label,summary,[role=button],[onclick],.nk-lang-wrap,.nk-lang-btn,.nk-lang-list,.menu-btn,.btn,.uibtn,.mini,.hub-link,.share-btn';
   /* Also treat whole clickable panels as blocked (CPU対戦ブロック、menu-panel、ハウスの btn-col など)。ボタン本体だけだと見出しのすぐ上が空扱いになり、コインが「普通レベル」にかぶる。 */
   var PANEL_SEL = '.cpu-diff-block,#com-rank-panel,.com-rank-panel,.menu-panel,.menu-footer,.hub-row,.btn-col,.title-lv,.title-points-row';
-  var MIN_HIT = 44, HIT_R = MIN_HIT / 2;
+  var MIN_HIT = 44, HIT_R = MIN_HIT / 2, VIEW_M = 8;
+  function viewRect() {
+    var vv = window.visualViewport;
+    var w = Math.max(1, (vv && vv.width) || window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 320);
+    var h = Math.max(1, (vv && vv.height) || window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 480);
+    var x = (vv && isFinite(vv.offsetLeft)) ? vv.offsetLeft : 0;
+    var y = (vv && isFinite(vv.offsetTop)) ? vv.offsetTop : 0;
+    return { x: x, y: y, w: w, h: h, r: x + w, b: y + h };
+  }
+  function clampCoinXY(x, y, hw, vis) {
+    var v = viewRect(), rad = Math.max(hw || HIT_R, (vis || 0) / 2), m = VIEW_M;
+    var minX = v.x + m + rad, maxX = v.r - m - rad, minY = v.y + m + rad, maxY = v.b - m - rad;
+    if (minX > maxX) x = (v.x + v.r) / 2; else x = Math.max(minX, Math.min(maxX, x));
+    if (minY > maxY) y = (v.y + v.b) / 2; else y = Math.max(minY, Math.min(maxY, y));
+    return { x: x, y: y };
+  }
   function isMenuBtn(el) {
     if (!el || !el.closest) return false;
     if (el.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg,.nsp-tip,.nsp-fx,.nsp-big,.xm-hat')) return false;
@@ -465,8 +481,22 @@
       st = getComputedStyle(e);
       if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) continue;
       r = e.getBoundingClientRect();
-      if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > H() || r.right < 0 || r.left > W()) continue;
+      var vv = viewRect();
+      if (r.width < 8 || r.height < 8 || r.bottom < vv.y || r.top > vv.b || r.right < vv.x || r.left > vv.r) continue;
       out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, name: e.id || e.className || e.tagName });
+    }
+    return out;
+  }
+  function coinBoxes(except) {
+    var out = [], i, c, hw, x, y;
+    for (i = 0; i < coins.length; i++) {
+      c = coins[i];
+      if (!c || c === except || c.pending || (except && c.el && except.el && c.el === except.el)) continue;
+      hw = c.hw || HIT_R;
+      x = (c.landed ? c.x : (c.x1 || c.x));
+      y = (c.landed ? c.y : (c.y1 || c.y));
+      if (x == null || y == null) continue;
+      out.push({ left: x - hw, top: y - hw, right: x + hw, bottom: y + hw, name: 'coin:' + (c.kind || '') });
     }
     return out;
   }
@@ -479,11 +509,11 @@
     }
     return null;
   }
-  function placeClear(x, y, hw, preferDir, btnsOnly) {
+  function placeClear(x, y, hw, preferDir, btnsOnly, except) {
     hw = hw || HIT_R;
-    var boxes = menuBoxes(!!btnsOnly), ww = W(), hh = H();
+    var boxes = menuBoxes(!!btnsOnly).concat(coinBoxes(except)), v = viewRect(), ww = v.w, hh = v.h;
     function clamp(px, py) {
-      return { x: Math.max(hw + 2, Math.min(ww - hw - 2, px)), y: Math.max(hw + 2, Math.min(hh - hw - 2, py)) };
+      return clampCoinXY(px, py, hw);
     }
     function ok(px, py) {
       var p = clamp(px, py);
@@ -498,11 +528,11 @@
       }
     }
     var best = null, bestD = 1e9, gx, gy, dd;
-    for (gy = hw + 2; gy <= hh - hw - 2; gy += 10) {
-      for (gx = hw + 2; gx <= ww - hw - 2; gx += 10) {
+    for (gy = v.y + hw + VIEW_M; gy <= v.b - hw - VIEW_M; gy += 10) {
+      for (gx = v.x + hw + VIEW_M; gx <= v.r - hw - VIEW_M; gx += 10) {
         p = ok(gx, gy);
         if (!p) continue;
-        dd = Math.abs(gx - x) + Math.abs(gy - y) * 0.8 + (d < 0 ? gx : (ww - gx)) * 0.2;
+        dd = Math.abs(gx - x) + Math.abs(gy - y) * 0.8 + (d < 0 ? (gx - v.x) : (v.r - gx)) * 0.2;
         if (dd < bestD) { bestD = dd; best = p; }
       }
     }
@@ -653,7 +683,7 @@
         p = placeClear(x, y, hw, dir) || placeClear(x, y, hw, dir, true);
       }
       hw = Math.max(22, hw); vis = Math.max(26, vis);
-      if (!p) p = { x: Math.max(hw + 2, Math.min(W() - hw - 2, x)), y: Math.max(hw + 2, Math.min(H() - hw - 2, y)) };
+      p = clampCoinXY((p && p.x) || x, (p && p.y) || y, hw, vis);
       var b = nodeOf('button', 'xm-santa nsp-coin' + (kind === 'santa' ? '' : ' pet') + (isBox ? ' box' : '') + ' tier-' + tier);
       b.type = 'button'; b.setAttribute('aria-label', 'coin');
       b.appendChild(nodeOf('i'));
@@ -667,12 +697,12 @@
       if (Math.abs(p.x - o.x) < 48) kickDir = (o.x < W() / 2 ? 1 : -1);
       var kick = (Math.abs(p.x - o.x) < 48 ? 56 : 24) * kickDir;
       burst(o.x, o.y, kind === 'santa' ? 18 : 14, false);
-      var C = { kind: kind, el: b, x: o.x, y: o.y, x0: o.x, y0: o.y, x1: p.x, y1: p.y, gy: p.y, fly: 0, flyDur: flyDur, arcH: arcH, kick: kick, trailAcc: 0, landT: 0, t: 0, landed: false, busy: false, award: j, tier: tier, hw: hw };
+      var C = { kind: kind, el: b, x: o.x, y: o.y, x0: o.x, y0: o.y, x1: p.x, y1: p.y, gy: p.y, fly: 0, flyDur: flyDur, arcH: arcH, kick: kick, trailAcc: 0, landT: 0, t: 0, landed: false, busy: false, award: j, tier: tier, hw: hw, vis: vis };
       coins.push(C);
       b.style.left = o.x + 'px'; b.style.top = o.y + 'px';
       b.style.transform = 'scale(.4)';
       b.style.pointerEvents = 'none';
-      b.style.zIndex = '10005';
+      b.style.zIndex = '10021';
       guardPointer(b, function (e) { e.preventDefault(); e.stopPropagation(); takeCoin(C); });
       b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); });
       animCoins();
@@ -690,27 +720,51 @@
         var k = Math.min(1, C.fly / C.flyDur), u = k * k * (3 - 2 * k), pop;
         C.x = C.x0 + (C.x1 - C.x0) * u + Math.sin(Math.PI * k) * (C.kick || 0);
         C.y = C.y0 + (C.y1 - C.y0) * u - Math.sin(Math.PI * k) * C.arcH;
+        var mid = clampCoinXY(C.x, C.y, C.hw, C.vis); C.x = mid.x; C.y = mid.y;
         pop = k < 0.12 ? (0.55 + 0.55 * (k / 0.12)) : (k > 0.88 ? (1.08 - 0.08 * ((k - 0.88) / 0.12)) : 1);
         C.el.style.left = C.x + 'px'; C.el.style.top = C.y + 'px';
         C.el.style.transform = 'scale(' + pop + ')';
         C.trailAcc += dt;
         if (C.trailAcc >= 0.028) { C.trailAcc = 0; trailSpark(C.x, C.y); }
         if (k >= 1) {
-          C.x = C.x1; C.y = C.y1; C.landed = true; C.landT = 0;
+          var land = clampCoinXY(C.x1, C.y1, C.hw, C.vis);
+          C.x = C.x1 = land.x; C.y = C.y1 = C.gy = land.y; C.landed = true; C.landT = 0;
           C.el.style.left = C.x + 'px'; C.el.style.top = C.y + 'px';
           C.el.style.transform = '';
-          C.el.style.zIndex = '';
+          C.el.style.zIndex = '10020';
           C.el.style.pointerEvents = 'auto';
         }
       } else if (!C.landed && C.el) {
-        C.y = C.gy || C.y; C.landed = true; C.landT = 0;
-        C.el.style.top = C.y + 'px'; C.el.style.pointerEvents = 'auto';
+        var drop = clampCoinXY(C.x, C.gy || C.y, C.hw, C.vis);
+        C.x = drop.x; C.y = C.gy = drop.y; C.landed = true; C.landT = 0;
+        C.el.style.left = C.x + 'px'; C.el.style.top = C.y + 'px';
+        C.el.style.zIndex = '10020';
+        C.el.style.pointerEvents = 'auto';
       }
       if (C.landed) C.landT = (C.landT || 0) + dt;
       if (C.landed && C.landT > 14 && !C.busy) { if (C.award) takeCoin(C); else if (!C.pending) removeCoin(C, true); }
     }
     coinRaf = coins.length ? requestAnimationFrame(coinLoop) : 0;
   }
+  function reseatCoins() {
+    var i, C, dir, p, hw, vis, v = viewRect();
+    for (i = 0; i < coins.length; i++) {
+      C = coins[i];
+      if (!C || !C.el || C.pending) continue;
+      hw = C.hw || HIT_R; vis = C.vis;
+      dir = (C.x1 || C.x) < (v.x + v.w / 2) ? -1 : 1;
+      p = placeClear(C.x1 || C.x, C.y1 || C.y, hw, dir, false, C) || placeClear(C.x1 || C.x, C.y1 || C.y, hw, dir, true, C);
+      p = clampCoinXY((p && p.x) || C.x1 || C.x, (p && p.y) || C.y1 || C.y, hw, vis);
+      C.x1 = p.x; C.y1 = p.y; C.gy = p.y;
+      if (C.landed) {
+        C.x = p.x; C.y = p.y;
+        C.el.style.left = p.x + 'px'; C.el.style.top = p.y + 'px';
+        C.el.style.zIndex = '10020';
+        C.el.style.pointerEvents = 'auto';
+      }
+    }
+  }
+  function onViewChange() { reseatCoins(); }
   function removeCoin(C, fade) {
     var i = coins.indexOf(C); if (i >= 0) coins.splice(i, 1);
     /* keep the (now invisible) element a moment so the rest of the tap does not fall through to a menu button */
@@ -860,7 +914,7 @@
         var D = deco(), q = (D && D.santa && D.santa()) || info;
         var gutter = ((q.side != null ? q.side : info.side) < 0 ? -1 : 1);   /* into the side gutter, away from the menu */
         var x = q.x + gutter * 26 * (q.sc || 1);
-        var y = Math.max(HIT_R + 2, Math.min(H() - HIT_R - 2, q.y - 8));
+        var y = clampCoinXY(x, q.y - 8, HIT_R).y;
         spawnCoin('santa', x, y);
       }, 80);
     },
@@ -886,8 +940,14 @@
       if (on && !ST.ready && !stateP) loadState();
     }, 500);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { stateP = null; loadState(); } });
+    window.addEventListener('resize', onViewChange);
+    window.addEventListener('orientationchange', onViewChange);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onViewChange);
+      window.visualViewport.addEventListener('scroll', onViewChange);
+    }
   }
   boot.n = 0;
-  window.__nkSantaPt = { state: function () { return ST; }, reload: function () { stateP = null; return loadState(); }, spawn: spawnCoin, coins: function () { return coins; }, take: takeCoin, open: openGift, close: closeDlg, pick: function (k) { var b = dlg && dlg.querySelector('.bx.' + k); if (b) pickBox(k, b); return !!b; }, dlg: function () { return dlg; }, hook: HOOK, burst: burst, big: bigText, api: API, say: say, tr: tr, hits: hitInfo, placeClear: placeClear, showPtGain: showPtGain, popBadge: popBadge, coinTier: coinTier, coinSize: coinSize };
+  window.__nkSantaPt = { state: function () { return ST; }, reload: function () { stateP = null; return loadState(); }, spawn: spawnCoin, coins: function () { return coins; }, take: takeCoin, open: openGift, close: closeDlg, pick: function (k) { var b = dlg && dlg.querySelector('.bx.' + k); if (b) pickBox(k, b); return !!b; }, dlg: function () { return dlg; }, hook: HOOK, burst: burst, big: bigText, api: API, say: say, tr: tr, hits: hitInfo, placeClear: placeClear, showPtGain: showPtGain, popBadge: popBadge, coinTier: coinTier, coinSize: coinSize, viewRect: viewRect, clampCoinXY: clampCoinXY, reseat: reseatCoins };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
