@@ -22,23 +22,23 @@
 
   /* ---------- 17 languages ---------- */
   var T = {
-    ja: { ask: 'あなたも欲しいですか？', pick: '好きな箱をえらんでね', L: '大', M: '中', S: '小', high: '大当たり！やったね！', mid: 'いいね！', low: 'ごめんね…ちょっとだけ', limit: '今日はおしまい。また明日ね！', err: '通信できませんでした（ポイントは増えていません）', demo: 'おためし表示（ポイントは増えません）', close: 'とじる', r1: "さっきあげたから、もうもらえないよ", r2: "さっきあげたでしょ？もうないよ〜", r3: "うーん、さっきのでガマンしてね", r4: "ほんとにもうないんだってば！", last: "しょうがないなあ…これで最後だよ！", pick2: "残りの2つからえらんでね", d1: "もう本当にないよ！", d2: "ふくろはもう空っぽだよ", d3: "今日はもうおしまい！", d4: "ほらね、もう何も出てこないよ" },
-    en: { ask: 'Would you like one too?', pick: 'Pick a box!', L: 'Big', M: 'Medium', S: 'Small', high: 'Jackpot! Hooray!', mid: 'Nice one!', low: 'Sorry… just a little', limit: "That's all for today. See you tomorrow!", err: "Couldn't connect (no points added)", demo: 'Preview only (no points)', close: 'Close', r1: "I just gave you one, so no more!", r2: "Didn't I just give you one? All gone~", r3: "Hmm, please be happy with that one", r4: "Really, there's none left!", last: "Oh, all right… this is the last one!", pick2: "Pick one of the last two", d1: "There really are no more!", d2: "My sack is empty now", d3: "That's all for today!", d4: "See? Nothing more comes out" },
-    'zh-Hans': { ask: '你也想要吗？', pick: '选一个盒子吧', L: '大', M: '中', S: '小', high: '大奖！太棒了！', mid: '不错哦！', low: '抱歉…只有一点点', limit: '今天到此为止，明天见！', err: '无法连接（未增加积分）', demo: '试看（不加积分）', close: '关闭', r1: "刚才已经给过你了，不能再给啦", r2: "刚才不是给过了吗？没有啦～", r3: "嗯…就先满足于刚才那个吧", r4: "真的已经没有了啦！", last: "真拿你没办法…这是最后一个了！", pick2: "从剩下的两个里选吧", d1: "真的一个都没有了！", d2: "袋子已经空空的了", d3: "今天就到这里啦！", d4: "你看，什么都拿不出来了" },
-    'zh-Hant': { ask: '你也想要嗎？', pick: '選一個盒子吧', L: '大', M: '中', S: '小', high: '大獎！太棒了！', mid: '不錯喔！', low: '抱歉…只有一點點', limit: '今天到此為止，明天見！', err: '無法連線（未增加點數）', demo: '試看（不加點數）', close: '關閉', r1: "剛才已經給過你了，不能再給囉", r2: "剛才不是給過了嗎？沒有囉～", r3: "嗯…就先滿足於剛才那個吧", r4: "真的已經沒有了啦！", last: "真拿你沒辦法…這是最後一個了！", pick2: "從剩下的兩個裡選吧", d1: "真的一個都沒有了！", d2: "袋子已經空空的了", d3: "今天就到這裡囉！", d4: "你看，什麼都拿不出來了" },
-    ko: { ask: '당신도 갖고 싶나요?', pick: '상자를 골라 주세요', L: '대', M: '중', S: '소', high: '대박! 해냈다!', mid: '좋아요!', low: '미안… 조금뿐이야', limit: '오늘은 끝! 내일 또 만나요!', err: '연결할 수 없습니다(포인트 없음)', demo: '미리보기(포인트 없음)', close: '닫기', r1: "방금 줬으니까 더는 안 돼", r2: "방금 줬잖아? 이제 없어~", r3: "음, 아까 그걸로 참아 줘", r4: "정말 이제 없다니까!", last: "어쩔 수 없네… 이게 마지막이야!", pick2: "남은 두 개 중에서 골라 줘", d1: "이제 정말 없어!", d2: "자루가 텅 비었어", d3: "오늘은 이제 끝!", d4: "봐, 이제 아무것도 안 나와" },
-    es: { ask: '¿Tú también quieres uno?', pick: '¡Elige una caja!', L: 'Grande', M: 'Mediana', S: 'Pequeña', high: '¡Premio gordo! ¡Bien!', mid: '¡Genial!', low: 'Lo siento… solo un poco', limit: '¡Eso es todo por hoy! ¡Hasta mañana!', err: 'Sin conexión (no se sumaron puntos)', demo: 'Solo vista previa (sin puntos)', close: 'Cerrar', r1: "Ya te di uno, ¡no hay más!", r2: "¿No te acabo de dar uno? ¡Se acabaron!", r3: "Mmm, confórmate con ese", r4: "¡De verdad, ya no queda ninguno!", last: "Bueno, vale… ¡este es el último!", pick2: "Elige una de las dos que quedan", d1: "¡De verdad que no hay más!", d2: "Mi saco ya está vacío", d3: "¡Eso es todo por hoy!", d4: "¿Ves? Ya no sale nada" },
-    pt: { ask: 'Você também quer um?', pick: 'Escolha uma caixa!', L: 'Grande', M: 'Média', S: 'Pequena', high: 'Prêmio máximo! Eba!', mid: 'Legal!', low: 'Desculpe… só um pouquinho', limit: 'Por hoje é só. Até amanhã!', err: 'Sem conexão (nenhum ponto)', demo: 'Só prévia (sem pontos)', close: 'Fechar', r1: "Acabei de te dar um, não tem mais!", r2: "Eu não te dei um agora há pouco? Acabou~", r3: "Hmm, fique feliz com aquele", r4: "Sério, não sobrou nenhum!", last: "Tá bom… este é o último!", pick2: "Escolha uma das duas que sobraram", d1: "Não tem mais mesmo!", d2: "Meu saco está vazio", d3: "Por hoje é só!", d4: "Viu? Não sai mais nada" },
-    fr: { ask: 'Tu en veux un aussi ?', pick: 'Choisis une boîte !', L: 'Grande', M: 'Moyenne', S: 'Petite', high: 'Jackpot ! Youpi !', mid: 'Bien joué !', low: 'Désolé… juste un peu', limit: "C'est tout pour aujourd'hui. À demain !", err: 'Connexion impossible (aucun point)', demo: 'Aperçu (sans points)', close: 'Fermer', r1: "Je viens de t'en donner un, c'est fini !", r2: "Je ne t'en ai pas déjà donné un ? Plus rien~", r3: "Hmm, contente-toi de celui-là", r4: "Vraiment, il n'y en a plus !", last: "Bon, d'accord… c'est le dernier !", pick2: "Choisis parmi les deux qui restent", d1: "Il n'y en a vraiment plus !", d2: "Ma hotte est vide", d3: "C'est fini pour aujourd'hui !", d4: "Tu vois ? Plus rien ne sort" },
-    de: { ask: 'Möchtest du auch eins?', pick: 'Wähl eine Schachtel!', L: 'Groß', M: 'Mittel', S: 'Klein', high: 'Hauptgewinn! Juhu!', mid: 'Super!', low: 'Sorry… nur ein bisschen', limit: 'Das war’s für heute. Bis morgen!', err: 'Keine Verbindung (keine Punkte)', demo: 'Nur Vorschau (keine Punkte)', close: 'Schließen', r1: "Du hast gerade eins bekommen, mehr gibt's nicht!", r2: "Hab ich dir nicht gerade eins gegeben? Alle weg~", r3: "Hmm, freu dich über das von eben", r4: "Wirklich, es ist keins mehr da!", last: "Na gut… das ist das letzte!", pick2: "Wähl eine der zwei übrigen", d1: "Es gibt wirklich keine mehr!", d2: "Mein Sack ist jetzt leer", d3: "Für heute ist Schluss!", d4: "Siehst du? Da kommt nichts mehr" },
-    it: { ask: 'Ne vuoi uno anche tu?', pick: 'Scegli una scatola!', L: 'Grande', M: 'Media', S: 'Piccola', high: 'Jackpot! Evviva!', mid: 'Ottimo!', low: 'Scusa… solo un pochino', limit: 'Per oggi è tutto. A domani!', err: 'Connessione non riuscita (nessun punto)', demo: 'Solo anteprima (niente punti)', close: 'Chiudi', r1: "Te ne ho appena dato uno, basta!", r2: "Non te ne ho appena dato uno? Finiti~", r3: "Mmm, accontentati di quello", r4: "Davvero, non ne è rimasto nessuno!", last: "E va bene… questo è l'ultimo!", pick2: "Scegli tra le due rimaste", d1: "Non ce ne sono proprio più!", d2: "Il mio sacco è vuoto", d3: "Per oggi è tutto!", d4: "Visto? Non esce più niente" },
-    ru: { ask: 'Хочешь тоже подарок?', pick: 'Выбери коробку!', L: 'Большая', M: 'Средняя', S: 'Маленькая', high: 'Джекпот! Ура!', mid: 'Отлично!', low: 'Прости… совсем чуть-чуть', limit: 'На сегодня всё. До завтра!', err: 'Нет связи (очки не начислены)', demo: 'Просмотр (без очков)', close: 'Закрыть', r1: "Я только что подарил, больше нельзя!", r2: "Я же только что дарил? Больше нет~", r3: "Хм, порадуйся тому подарку", r4: "Правда, больше ничего нет!", last: "Ладно уж… это последний!", pick2: "Выбери из двух оставшихся", d1: "Больше правда нет!", d2: "Мешок уже пуст", d3: "На сегодня всё!", d4: "Видишь? Больше ничего нет" },
-    id: { ask: 'Kamu juga mau?', pick: 'Pilih satu kotak!', L: 'Besar', M: 'Sedang', S: 'Kecil', high: 'Jackpot! Hore!', mid: 'Mantap!', low: 'Maaf… cuma sedikit', limit: 'Cukup untuk hari ini. Sampai besok!', err: 'Gagal terhubung (poin tidak bertambah)', demo: 'Pratinjau (tanpa poin)', close: 'Tutup', r1: "Tadi sudah kuberi, jadi tidak ada lagi!", r2: "Bukannya tadi sudah kuberi? Sudah habis~", r3: "Hmm, puaslah dengan yang tadi", r4: "Sungguh, sudah tidak ada lagi!", last: "Ya sudah… ini yang terakhir!", pick2: "Pilih dari dua yang tersisa", d1: "Benar-benar sudah habis!", d2: "Karungku sudah kosong", d3: "Cukup untuk hari ini!", d4: "Lihat? Tidak ada yang keluar lagi" },
-    th: { ask: 'คุณก็อยากได้ไหม?', pick: 'เลือกกล่องเลย!', L: 'ใหญ่', M: 'กลาง', S: 'เล็ก', high: 'แจ็กพอต! เย้!', mid: 'เยี่ยม!', low: 'ขอโทษนะ… นิดเดียว', limit: 'วันนี้พอแค่นี้ พรุ่งนี้เจอกัน!', err: 'เชื่อมต่อไม่ได้ (ไม่ได้แต้ม)', demo: 'ตัวอย่าง (ไม่ได้แต้ม)', close: 'ปิด', r1: "เพิ่งให้ไปเมื่อกี้ เลยให้อีกไม่ได้นะ", r2: "เมื่อกี้ให้ไปแล้วไง? หมดแล้วน้า~", r3: "อืม… พอใจกับอันเมื่อกี้นะ", r4: "หมดจริงๆ แล้วนะ!", last: "ก็ได้ๆ… อันนี้อันสุดท้ายนะ!", pick2: "เลือกจากสองกล่องที่เหลือ", d1: "ไม่มีแล้วจริงๆ!", d2: "ถุงว่างเปล่าแล้ว", d3: "วันนี้พอแค่นี้!", d4: "เห็นไหม ไม่มีอะไรออกมาแล้ว" },
-    vi: { ask: 'Bạn cũng muốn một món chứ?', pick: 'Chọn một hộp nhé!', L: 'Lớn', M: 'Vừa', S: 'Nhỏ', high: 'Trúng lớn! Tuyệt!', mid: 'Hay lắm!', low: 'Xin lỗi… chỉ chút xíu', limit: 'Hôm nay hết rồi. Hẹn mai nhé!', err: 'Không kết nối được (không cộng điểm)', demo: 'Xem thử (không có điểm)', close: 'Đóng', r1: "Vừa tặng rồi nên không có nữa đâu!", r2: "Chẳng phải vừa tặng rồi sao? Hết rồi~", r3: "Ừm, chịu khó với món lúc nãy nhé", r4: "Thật sự hết sạch rồi!", last: "Thôi được… đây là món cuối cùng!", pick2: "Chọn một trong hai hộp còn lại", d1: "Thật sự không còn nữa!", d2: "Túi quà trống rỗng rồi", d3: "Hôm nay hết rồi!", d4: "Thấy chưa? Chẳng còn gì nữa" },
-    tr: { ask: 'Sen de ister misin?', pick: 'Bir kutu seç!', L: 'Büyük', M: 'Orta', S: 'Küçük', high: 'Büyük ikramiye! Yaşasın!', mid: 'Güzel!', low: 'Üzgünüm… azıcık', limit: 'Bugünlük bu kadar. Yarın görüşürüz!', err: 'Bağlanılamadı (puan eklenmedi)', demo: 'Sadece önizleme (puan yok)', close: 'Kapat', r1: "Az önce bir tane verdim, başka yok!", r2: "Az önce vermedim mi? Hepsi bitti~", r3: "Hmm, o hediyeyle yetin", r4: "Gerçekten hiç kalmadı!", last: "Peki peki… bu sonuncusu!", pick2: "Kalan iki kutudan birini seç", d1: "Gerçekten başka yok!", d2: "Çuvalım artık boş", d3: "Bugünlük bu kadar!", d4: "Gördün mü? Hiçbir şey çıkmıyor" },
-    ar: { ask: 'هل تريد هدية أنت أيضًا؟', pick: 'اختر صندوقًا!', L: 'كبير', M: 'متوسط', S: 'صغير', high: 'الجائزة الكبرى! رائع!', mid: 'جميل!', low: 'آسف… القليل فقط', limit: 'هذا كل شيء اليوم. نراك غدًا!', err: 'تعذر الاتصال (لم تُضف نقاط)', demo: 'معاينة فقط (بدون نقاط)', close: 'إغلاق', r1: "أعطيتك واحدة للتو، لا مزيد!", r2: "ألم أعطك واحدة للتو؟ نفدت~", r3: "حسنًا، اكتفِ بتلك الهدية", r4: "حقًا، لم يتبقَّ شيء!", last: "حسنًا حسنًا… هذه الأخيرة!", pick2: "اختر من الصندوقين المتبقيين", d1: "حقًا لا يوجد المزيد!", d2: "كيسي فارغ الآن", d3: "هذا كل شيء اليوم!", d4: "أرأيت؟ لا شيء يخرج بعد الآن" },
-    hi: { ask: 'क्या आपको भी चाहिए?', pick: 'एक डिब्बा चुनें!', L: 'बड़ा', M: 'मध्यम', S: 'छोटा', high: 'जैकपॉट! वाह!', mid: 'बढ़िया!', low: 'माफ़ करना… बस थोड़ा सा', limit: 'आज के लिए बस। कल मिलते हैं!', err: 'कनेक्ट नहीं हो सका (पॉइंट नहीं जुड़े)', demo: 'सिर्फ़ झलक (पॉइंट नहीं)', close: 'बंद करें', r1: "अभी तो दिया था, अब और नहीं!", r2: "अभी तो दिया था ना? सब खत्म~", r3: "हम्म, उसी से खुश रहो", r4: "सच में, अब कुछ नहीं बचा!", last: "ठीक है… यह आख़िरी है!", pick2: "बचे हुए दो में से चुनो", d1: "सच में अब और नहीं है!", d2: "मेरा थैला अब खाली है", d3: "आज के लिए बस!", d4: "देखा? अब कुछ नहीं निकलता" }
+    ja: { ask: 'あなたも欲しいですか？', pick: '好きな箱をえらんでね', L: '大', M: '中', S: '小', high: '大当たり！やったね！', mid: 'いいね！', low: 'ごめんね…ちょっとだけ', limit: '今日はおしまい。また明日ね！', err: '通信できませんでした（ポイントは増えていません）', demo: 'おためし表示（ポイントは増えません）', close: 'とじる', nTitle: 'お知らせ', nBody: '気付いた人だけ得をするptアップ', nUntil: '期間：12月25日まで', nOk: 'OK', r1: "さっきあげたから、もうもらえないよ", r2: "さっきあげたでしょ？もうないよ〜", r3: "うーん、さっきのでガマンしてね", r4: "ほんとにもうないんだってば！", last: "しょうがないなあ…これで最後だよ！", pick2: "残りの2つからえらんでね", d1: "もう本当にないよ！", d2: "ふくろはもう空っぽだよ", d3: "今日はもうおしまい！", d4: "ほらね、もう何も出てこないよ" },
+    en: { ask: 'Would you like one too?', pick: 'Pick a box!', L: 'Big', M: 'Medium', S: 'Small', high: 'Jackpot! Hooray!', mid: 'Nice one!', low: 'Sorry… just a little', limit: "That's all for today. See you tomorrow!", err: "Couldn't connect (no points added)", demo: 'Preview only (no points)', close: 'Close', nTitle: 'Notice', nBody: 'Only those who notice get a PT boost', nUntil: 'Period: until December 25', nOk: 'OK', r1: "I just gave you one, so no more!", r2: "Didn't I just give you one? All gone~", r3: "Hmm, please be happy with that one", r4: "Really, there's none left!", last: "Oh, all right… this is the last one!", pick2: "Pick one of the last two", d1: "There really are no more!", d2: "My sack is empty now", d3: "That's all for today!", d4: "See? Nothing more comes out" },
+    'zh-Hans': { ask: '你也想要吗？', pick: '选一个盒子吧', L: '大', M: '中', S: '小', high: '大奖！太棒了！', mid: '不错哦！', low: '抱歉…只有一点点', limit: '今天到此为止，明天见！', err: '无法连接（未增加积分）', demo: '试看（不加积分）', close: '关闭', nTitle: '公告', nBody: '只有发现的人才能获得PT加成', nUntil: '期间：至12月25日', nOk: '确定', r1: "刚才已经给过你了，不能再给啦", r2: "刚才不是给过了吗？没有啦～", r3: "嗯…就先满足于刚才那个吧", r4: "真的已经没有了啦！", last: "真拿你没办法…这是最后一个了！", pick2: "从剩下的两个里选吧", d1: "真的一个都没有了！", d2: "袋子已经空空的了", d3: "今天就到这里啦！", d4: "你看，什么都拿不出来了" },
+    'zh-Hant': { ask: '你也想要嗎？', pick: '選一個盒子吧', L: '大', M: '中', S: '小', high: '大獎！太棒了！', mid: '不錯喔！', low: '抱歉…只有一點點', limit: '今天到此為止，明天見！', err: '無法連線（未增加點數）', demo: '試看（不加點數）', close: '關閉', nTitle: '公告', nBody: '只有發現的人才能獲得PT加成', nUntil: '期間：至12月25日', nOk: '確定', r1: "剛才已經給過你了，不能再給囉", r2: "剛才不是給過了嗎？沒有囉～", r3: "嗯…就先滿足於剛才那個吧", r4: "真的已經沒有了啦！", last: "真拿你沒辦法…這是最後一個了！", pick2: "從剩下的兩個裡選吧", d1: "真的一個都沒有了！", d2: "袋子已經空空的了", d3: "今天就到這裡囉！", d4: "你看，什麼都拿不出來了" },
+    ko: { ask: '당신도 갖고 싶나요?', pick: '상자를 골라 주세요', L: '대', M: '중', S: '소', high: '대박! 해냈다!', mid: '좋아요!', low: '미안… 조금뿐이야', limit: '오늘은 끝! 내일 또 만나요!', err: '연결할 수 없습니다(포인트 없음)', demo: '미리보기(포인트 없음)', close: '닫기', nTitle: '알림', nBody: '알아챈 사람만 PT가 올라가요', nUntil: '기간: 12월 25일까지', nOk: '확인', r1: "방금 줬으니까 더는 안 돼", r2: "방금 줬잖아? 이제 없어~", r3: "음, 아까 그걸로 참아 줘", r4: "정말 이제 없다니까!", last: "어쩔 수 없네… 이게 마지막이야!", pick2: "남은 두 개 중에서 골라 줘", d1: "이제 정말 없어!", d2: "자루가 텅 비었어", d3: "오늘은 이제 끝!", d4: "봐, 이제 아무것도 안 나와" },
+    es: { ask: '¿Tú también quieres uno?', pick: '¡Elige una caja!', L: 'Grande', M: 'Mediana', S: 'Pequeña', high: '¡Premio gordo! ¡Bien!', mid: '¡Genial!', low: 'Lo siento… solo un poco', limit: '¡Eso es todo por hoy! ¡Hasta mañana!', err: 'Sin conexión (no se sumaron puntos)', demo: 'Solo vista previa (sin puntos)', close: 'Cerrar', nTitle: 'Aviso', nBody: 'Solo quienes se den cuenta reciben un aumento de PT', nUntil: 'Periodo: hasta el 25 de diciembre', nOk: 'OK', r1: "Ya te di uno, ¡no hay más!", r2: "¿No te acabo de dar uno? ¡Se acabaron!", r3: "Mmm, confórmate con ese", r4: "¡De verdad, ya no queda ninguno!", last: "Bueno, vale… ¡este es el último!", pick2: "Elige una de las dos que quedan", d1: "¡De verdad que no hay más!", d2: "Mi saco ya está vacío", d3: "¡Eso es todo por hoy!", d4: "¿Ves? Ya no sale nada" },
+    pt: { ask: 'Você também quer um?', pick: 'Escolha uma caixa!', L: 'Grande', M: 'Média', S: 'Pequena', high: 'Prêmio máximo! Eba!', mid: 'Legal!', low: 'Desculpe… só um pouquinho', limit: 'Por hoje é só. Até amanhã!', err: 'Sem conexão (nenhum ponto)', demo: 'Só prévia (sem pontos)', close: 'Fechar', nTitle: 'Aviso', nBody: 'Só quem perceber ganha um aumento de PT', nUntil: 'Período: até 25 de dezembro', nOk: 'OK', r1: "Acabei de te dar um, não tem mais!", r2: "Eu não te dei um agora há pouco? Acabou~", r3: "Hmm, fique feliz com aquele", r4: "Sério, não sobrou nenhum!", last: "Tá bom… este é o último!", pick2: "Escolha uma das duas que sobraram", d1: "Não tem mais mesmo!", d2: "Meu saco está vazio", d3: "Por hoje é só!", d4: "Viu? Não sai mais nada" },
+    fr: { ask: 'Tu en veux un aussi ?', pick: 'Choisis une boîte !', L: 'Grande', M: 'Moyenne', S: 'Petite', high: 'Jackpot ! Youpi !', mid: 'Bien joué !', low: 'Désolé… juste un peu', limit: "C'est tout pour aujourd'hui. À demain !", err: 'Connexion impossible (aucun point)', demo: 'Aperçu (sans points)', close: 'Fermer', nTitle: 'Annonce', nBody: 'Seuls ceux qui le remarquent reçoivent un bonus de PT', nUntil: "Période : jusqu'au 25 décembre", nOk: 'OK', r1: "Je viens de t'en donner un, c'est fini !", r2: "Je ne t'en ai pas déjà donné un ? Plus rien~", r3: "Hmm, contente-toi de celui-là", r4: "Vraiment, il n'y en a plus !", last: "Bon, d'accord… c'est le dernier !", pick2: "Choisis parmi les deux qui restent", d1: "Il n'y en a vraiment plus !", d2: "Ma hotte est vide", d3: "C'est fini pour aujourd'hui !", d4: "Tu vois ? Plus rien ne sort" },
+    de: { ask: 'Möchtest du auch eins?', pick: 'Wähl eine Schachtel!', L: 'Groß', M: 'Mittel', S: 'Klein', high: 'Hauptgewinn! Juhu!', mid: 'Super!', low: 'Sorry… nur ein bisschen', limit: 'Das war’s für heute. Bis morgen!', err: 'Keine Verbindung (keine Punkte)', demo: 'Nur Vorschau (keine Punkte)', close: 'Schließen', nTitle: 'Hinweis', nBody: 'Nur wer es merkt, bekommt einen PT-Bonus', nUntil: 'Zeitraum: bis 25. Dezember', nOk: 'OK', r1: "Du hast gerade eins bekommen, mehr gibt's nicht!", r2: "Hab ich dir nicht gerade eins gegeben? Alle weg~", r3: "Hmm, freu dich über das von eben", r4: "Wirklich, es ist keins mehr da!", last: "Na gut… das ist das letzte!", pick2: "Wähl eine der zwei übrigen", d1: "Es gibt wirklich keine mehr!", d2: "Mein Sack ist jetzt leer", d3: "Für heute ist Schluss!", d4: "Siehst du? Da kommt nichts mehr" },
+    it: { ask: 'Ne vuoi uno anche tu?', pick: 'Scegli una scatola!', L: 'Grande', M: 'Media', S: 'Piccola', high: 'Jackpot! Evviva!', mid: 'Ottimo!', low: 'Scusa… solo un pochino', limit: 'Per oggi è tutto. A domani!', err: 'Connessione non riuscita (nessun punto)', demo: 'Solo anteprima (niente punti)', close: 'Chiudi', nTitle: 'Avviso', nBody: 'Solo chi se ne accorge ottiene un aumento di PT', nUntil: 'Periodo: fino al 25 dicembre', nOk: 'OK', r1: "Te ne ho appena dato uno, basta!", r2: "Non te ne ho appena dato uno? Finiti~", r3: "Mmm, accontentati di quello", r4: "Davvero, non ne è rimasto nessuno!", last: "E va bene… questo è l'ultimo!", pick2: "Scegli tra le due rimaste", d1: "Non ce ne sono proprio più!", d2: "Il mio sacco è vuoto", d3: "Per oggi è tutto!", d4: "Visto? Non esce più niente" },
+    ru: { ask: 'Хочешь тоже подарок?', pick: 'Выбери коробку!', L: 'Большая', M: 'Средняя', S: 'Маленькая', high: 'Джекпот! Ура!', mid: 'Отлично!', low: 'Прости… совсем чуть-чуть', limit: 'На сегодня всё. До завтра!', err: 'Нет связи (очки не начислены)', demo: 'Просмотр (без очков)', close: 'Закрыть', nTitle: 'Объявление', nBody: 'Бонус PT получают только те, кто это заметил', nUntil: 'Срок: до 25 декабря', nOk: 'OK', r1: "Я только что подарил, больше нельзя!", r2: "Я же только что дарил? Больше нет~", r3: "Хм, порадуйся тому подарку", r4: "Правда, больше ничего нет!", last: "Ладно уж… это последний!", pick2: "Выбери из двух оставшихся", d1: "Больше правда нет!", d2: "Мешок уже пуст", d3: "На сегодня всё!", d4: "Видишь? Больше ничего нет" },
+    id: { ask: 'Kamu juga mau?', pick: 'Pilih satu kotak!', L: 'Besar', M: 'Sedang', S: 'Kecil', high: 'Jackpot! Hore!', mid: 'Mantap!', low: 'Maaf… cuma sedikit', limit: 'Cukup untuk hari ini. Sampai besok!', err: 'Gagal terhubung (poin tidak bertambah)', demo: 'Pratinjau (tanpa poin)', close: 'Tutup', nTitle: 'Pengumuman', nBody: 'Hanya yang menyadari yang mendapat kenaikan PT', nUntil: 'Periode: sampai 25 Desember', nOk: 'OK', r1: "Tadi sudah kuberi, jadi tidak ada lagi!", r2: "Bukannya tadi sudah kuberi? Sudah habis~", r3: "Hmm, puaslah dengan yang tadi", r4: "Sungguh, sudah tidak ada lagi!", last: "Ya sudah… ini yang terakhir!", pick2: "Pilih dari dua yang tersisa", d1: "Benar-benar sudah habis!", d2: "Karungku sudah kosong", d3: "Cukup untuk hari ini!", d4: "Lihat? Tidak ada yang keluar lagi" },
+    th: { ask: 'คุณก็อยากได้ไหม?', pick: 'เลือกกล่องเลย!', L: 'ใหญ่', M: 'กลาง', S: 'เล็ก', high: 'แจ็กพอต! เย้!', mid: 'เยี่ยม!', low: 'ขอโทษนะ… นิดเดียว', limit: 'วันนี้พอแค่นี้ พรุ่งนี้เจอกัน!', err: 'เชื่อมต่อไม่ได้ (ไม่ได้แต้ม)', demo: 'ตัวอย่าง (ไม่ได้แต้ม)', close: 'ปิด', nTitle: 'ประกาศ', nBody: 'มีแค่คนที่สังเกตเห็นเท่านั้นที่ได้ PT เพิ่ม', nUntil: 'ระยะเวลา: จนถึง 25 ธันวาคม', nOk: 'OK', r1: "เพิ่งให้ไปเมื่อกี้ เลยให้อีกไม่ได้นะ", r2: "เมื่อกี้ให้ไปแล้วไง? หมดแล้วน้า~", r3: "อืม… พอใจกับอันเมื่อกี้นะ", r4: "หมดจริงๆ แล้วนะ!", last: "ก็ได้ๆ… อันนี้อันสุดท้ายนะ!", pick2: "เลือกจากสองกล่องที่เหลือ", d1: "ไม่มีแล้วจริงๆ!", d2: "ถุงว่างเปล่าแล้ว", d3: "วันนี้พอแค่นี้!", d4: "เห็นไหม ไม่มีอะไรออกมาแล้ว" },
+    vi: { ask: 'Bạn cũng muốn một món chứ?', pick: 'Chọn một hộp nhé!', L: 'Lớn', M: 'Vừa', S: 'Nhỏ', high: 'Trúng lớn! Tuyệt!', mid: 'Hay lắm!', low: 'Xin lỗi… chỉ chút xíu', limit: 'Hôm nay hết rồi. Hẹn mai nhé!', err: 'Không kết nối được (không cộng điểm)', demo: 'Xem thử (không có điểm)', close: 'Đóng', nTitle: 'Thông báo', nBody: 'Chỉ người nhận ra mới được tăng PT', nUntil: 'Thời hạn: đến ngày 25 tháng 12', nOk: 'OK', r1: "Vừa tặng rồi nên không có nữa đâu!", r2: "Chẳng phải vừa tặng rồi sao? Hết rồi~", r3: "Ừm, chịu khó với món lúc nãy nhé", r4: "Thật sự hết sạch rồi!", last: "Thôi được… đây là món cuối cùng!", pick2: "Chọn một trong hai hộp còn lại", d1: "Thật sự không còn nữa!", d2: "Túi quà trống rỗng rồi", d3: "Hôm nay hết rồi!", d4: "Thấy chưa? Chẳng còn gì nữa" },
+    tr: { ask: 'Sen de ister misin?', pick: 'Bir kutu seç!', L: 'Büyük', M: 'Orta', S: 'Küçük', high: 'Büyük ikramiye! Yaşasın!', mid: 'Güzel!', low: 'Üzgünüm… azıcık', limit: 'Bugünlük bu kadar. Yarın görüşürüz!', err: 'Bağlanılamadı (puan eklenmedi)', demo: 'Sadece önizleme (puan yok)', close: 'Kapat', nTitle: 'Duyuru', nBody: 'Yalnızca fark edenler PT artışı alır', nUntil: "Süre: 25 Aralık'a kadar", nOk: 'Tamam', r1: "Az önce bir tane verdim, başka yok!", r2: "Az önce vermedim mi? Hepsi bitti~", r3: "Hmm, o hediyeyle yetin", r4: "Gerçekten hiç kalmadı!", last: "Peki peki… bu sonuncusu!", pick2: "Kalan iki kutudan birini seç", d1: "Gerçekten başka yok!", d2: "Çuvalım artık boş", d3: "Bugünlük bu kadar!", d4: "Gördün mü? Hiçbir şey çıkmıyor" },
+    ar: { ask: 'هل تريد هدية أنت أيضًا؟', pick: 'اختر صندوقًا!', L: 'كبير', M: 'متوسط', S: 'صغير', high: 'الجائزة الكبرى! رائع!', mid: 'جميل!', low: 'آسف… القليل فقط', limit: 'هذا كل شيء اليوم. نراك غدًا!', err: 'تعذر الاتصال (لم تُضف نقاط)', demo: 'معاينة فقط (بدون نقاط)', close: 'إغلاق', nTitle: 'إشعار', nBody: 'زيادة النقاط لمن يلاحظ فقط', nUntil: 'المدة: حتى ٢٥ ديسمبر', nOk: 'حسناً', r1: "أعطيتك واحدة للتو، لا مزيد!", r2: "ألم أعطك واحدة للتو؟ نفدت~", r3: "حسنًا، اكتفِ بتلك الهدية", r4: "حقًا، لم يتبقَّ شيء!", last: "حسنًا حسنًا… هذه الأخيرة!", pick2: "اختر من الصندوقين المتبقيين", d1: "حقًا لا يوجد المزيد!", d2: "كيسي فارغ الآن", d3: "هذا كل شيء اليوم!", d4: "أرأيت؟ لا شيء يخرج بعد الآن" },
+    hi: { ask: 'क्या आपको भी चाहिए?', pick: 'एक डिब्बा चुनें!', L: 'बड़ा', M: 'मध्यम', S: 'छोटा', high: 'जैकपॉट! वाह!', mid: 'बढ़िया!', low: 'माफ़ करना… बस थोड़ा सा', limit: 'आज के लिए बस। कल मिलते हैं!', err: 'कनेक्ट नहीं हो सका (पॉइंट नहीं जुड़े)', demo: 'सिर्फ़ झलक (पॉइंट नहीं)', close: 'बंद करें', nTitle: 'सूचना', nBody: 'जो ध्यान देंगे उन्हें ही PT बढ़ोतरी मिलेगी', nUntil: 'अवधि: 25 दिसंबर तक', nOk: 'ठीक है', r1: "अभी तो दिया था, अब और नहीं!", r2: "अभी तो दिया था ना? सब खत्म~", r3: "हम्म, उसी से खुश रहो", r4: "सच में, अब कुछ नहीं बचा!", last: "ठीक है… यह आख़िरी है!", pick2: "बचे हुए दो में से चुनो", d1: "सच में अब और नहीं है!", d2: "मेरा थैला अब खाली है", d3: "आज के लिए बस!", d4: "देखा? अब कुछ नहीं निकलता" }
   };
   function lang() {
     var c = '';
@@ -230,7 +230,15 @@
     '.nsp-pt-plus{position:fixed;z-index:10036;pointer-events:none;box-sizing:border-box;max-width:calc(100vw - 16px);padding:4px 6px;font-size:clamp(30px,9vw,48px);line-height:1.05;white-space:nowrap;overflow:visible;animation:nspPtPlus 2.05s ease-out forwards}',
     '@keyframes nspPtPlus{0%{transform:scale(.4);opacity:0}12%{transform:scale(1.18);opacity:1}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.88) translateY(-10px)}}',
     '.nsp-pt-halo{position:fixed;z-index:10025;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(255,220,80,.7) 0 28%,rgba(255,180,40,.2) 55%,transparent 70%);animation:nspPtHalo 2.05s ease-out forwards}',
-    '@keyframes nspPtHalo{0%{transform:scale(.4);opacity:0}12%{transform:scale(1);opacity:1}80%{opacity:.85}100%{transform:scale(1.15);opacity:0}}'
+    '@keyframes nspPtHalo{0%{transform:scale(.4);opacity:0}12%{transform:scale(1);opacity:1}80%{opacity:.85}100%{transform:scale(1.15);opacity:0}}',
+    '.nsp-notice-dim{position:fixed;inset:0;z-index:10038;background:rgba(20,6,4,.48);pointer-events:auto;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}',
+    '.nsp-notice{position:relative;left:auto;top:auto;z-index:10040;box-sizing:border-box;width:min(320px,calc(100vw - 24px));max-width:100%;max-height:calc(100dvh - 24px);max-height:calc(100vh - 24px);overflow:auto;padding:18px 16px 14px;border-radius:18px;background:linear-gradient(180deg,#fffef8 0%,#fff3e0 100%);color:#3a1a10;border:3px solid #d92b2b;box-shadow:0 10px 32px rgba(0,0,0,.42),0 0 0 3px #fff inset,0 0 0 7px #e8c14a;font:600 15px/1.4 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Noto Sans Arabic","Noto Sans",sans-serif;text-align:center;animation:nspPop .28s ease-out}',
+    '.nsp-notice:before{content:"";display:block;width:54px;height:8px;margin:0 auto 10px;border-radius:999px;background:linear-gradient(90deg,#2a9a4a,#d92b2b 50%,#2a9a4a);box-shadow:0 0 0 2px #ffd23a}',
+    '.nsp-notice .kicker{display:inline-block;margin:0 28px 8px;padding:3px 12px;border-radius:999px;background:#d92b2b;color:#fffbe8;font-size:clamp(11px,3.4vw,13px);font-weight:800;letter-spacing:.06em;overflow-wrap:anywhere}',
+    '.nsp-notice .body{font-size:clamp(15px,4.5vw,20px);font-weight:800;margin:2px 6px 10px;overflow-wrap:break-word;word-break:normal;line-height:1.35}',
+    '.nsp-notice .until{font-size:clamp(12px,3.6vw,15px);font-weight:700;color:#a03020;margin:0 6px 14px;overflow-wrap:anywhere}',
+    '.nsp-notice .ok{display:block;width:100%;max-width:220px;margin:0 auto;padding:10px 16px;border:0;border-radius:999px;background:#d92b2b;color:#fffbe8;font:800 16px/1.2 inherit;font-family:inherit;cursor:pointer;touch-action:manipulation;min-height:44px}',
+    '.nsp-notice .ok:active{transform:scale(.97);filter:brightness(.95)}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -468,7 +476,7 @@
   }
   function isMenuBtn(el) {
     if (!el || !el.closest) return false;
-    if (el.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg,.nsp-tip,.nsp-fx,.nsp-big,.xm-hat')) return false;
+    if (el.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg,.nsp-tip,.nsp-fx,.nsp-big,.xm-hat,.nsp-notice-dim')) return false;
     return !!el.closest(BTN_SEL);
   }
   function menuBoxes(btnsOnly) {
@@ -476,7 +484,7 @@
     try { L = document.querySelectorAll(sel); } catch (err) { return out; }
     for (i = 0; i < L.length; i++) {
       e = L[i];
-      if (e.closest && e.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg,.xm-hat')) continue;
+      if (e.closest && e.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg,.xm-hat,.nsp-notice-dim')) continue;
       if (e.classList && e.classList.contains('nk-lang-list') && !e.classList.contains('open')) continue;
       st = getComputedStyle(e);
       if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none' || +st.opacity === 0) continue;
@@ -552,7 +560,7 @@
   }
   function forwardBtn(under) {
     var btn = under && under.closest && under.closest(BTN_SEL);
-    if (!btn || btn.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg')) return;
+    if (!btn || btn.closest('.xm-santa,.nsp-hit,.nsp-coin,.nsp-dlg,.nsp-notice-dim')) return;
     setTimeout(function () { try { btn.click(); } catch (err) {} }, 0);
   }
   function guardPointer(el, onOk) {
@@ -926,14 +934,94 @@
     }
   };
 
+  var NOTICE_KEY = 'nk_notice_ptup_2026xmas_' + GAME;
+  var NOTICE_LAST = '2026-12-25';
+  var noticeEl = null, noticeTried = false, noticeWaited = false;
+  function onMenuScreen() {
+    try {
+      if (GAME === 'stb') return window.__stbScreen === 'menu' || !!(document.querySelector('#screen-menu.active'));
+      return !!(document.querySelector('#screen-title.active'));
+    } catch (e) { return false; }
+  }
+  function noticeSeen() {
+    try { if (localStorage.getItem(NOTICE_KEY) === '1') return true; } catch (e) {}
+    return noticeTried;
+  }
+  function markNoticeSeen() {
+    noticeTried = true;
+    try { localStorage.setItem(NOTICE_KEY, '1'); } catch (e) {}
+  }
+  function noticeInPeriod() {
+    if (ST.ready && ST.day && /^\d{4}-\d{2}-\d{2}$/.test(ST.day)) return ST.day <= NOTICE_LAST;
+    try {
+      var p = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).formatToParts(new Date()), i, g = {};
+      for (i = 0; i < p.length; i++) g[p[i].type] = p[i].value;
+      return ((g.year || '0000') + '-' + (g.month || '00') + '-' + (g.day || '00') + ' ' + (g.hour || '00') + ':' + (g.minute || '00') + ':' + (g.second || '00')) <= (NOTICE_LAST + ' 23:59:59');
+    } catch (e) { return false; }
+  }
+  function fillKeep(el, text) {
+    el.textContent = '';
+    var re = /[A-Za-z0-9]+[ァ-ヶー]*/g, last = 0, m, s;
+    while ((m = re.exec(text))) {
+      if (m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
+      s = nodeOf('span'); s.style.whiteSpace = 'nowrap'; s.textContent = m[0];
+      el.appendChild(s);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+    if (!el.childNodes.length) el.textContent = text;
+  }
+  function closeNotice() {
+    if (noticeEl && noticeEl.parentNode) noticeEl.parentNode.removeChild(noticeEl);
+    noticeEl = null;
+  }
+  function openNotice() {
+    if (noticeEl || noticeSeen() || !noticeInPeriod() || !onMenuScreen()) return false;
+    markNoticeSeen();
+    var dim = nodeOf('div', 'nsp-notice-dim');
+    var box = nodeOf('div', 'xm-santa nsp-dlg nsp-notice');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('dir', 'auto');
+    var x = nodeOf('button', 'x'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', tr('close'));
+    var kick = nodeOf('div', 'kicker'); kick.textContent = tr('nTitle');
+    var body = nodeOf('div', 'body'); fillKeep(body, tr('nBody'));
+    var until = nodeOf('div', 'until'); fillKeep(until, tr('nUntil'));
+    var ok = nodeOf('button', 'ok'); ok.type = 'button'; ok.textContent = tr('nOk');
+    function go(e) { if (e) { e.preventDefault(); e.stopPropagation(); } closeNotice(); }
+    x.addEventListener('click', go);
+    ok.addEventListener('click', go);
+    dim.addEventListener('click', function (e) { e.stopPropagation(); }); /* close only by the button */
+    box.addEventListener('click', function (e) { e.stopPropagation(); });
+    box.appendChild(x); box.appendChild(kick); box.appendChild(body); box.appendChild(until); box.appendChild(ok);
+    dim.appendChild(box);
+    document.body.appendChild(dim);
+    noticeEl = dim;
+    try { ok.focus(); } catch (e) {}
+    return true;
+  }
+  function maybeNotice() {
+    if (noticeEl && !onMenuScreen()) { closeNotice(); return; }
+    if (noticeSeen() || noticeEl || !onMenuScreen()) return;
+    if (!(ST.ready || ST.fail || noticeWaited)) return;
+    openNotice();
+  }
+  function scheduleNotice() {
+    loadState().then(function () { maybeNotice(); }, function () { maybeNotice(); });
+    setTimeout(function () { noticeWaited = true; maybeNotice(); }, 800);
+  }
+
   function boot() {
     var D = deco();
     if (!D || !D.season) { if (++boot.n < 40) setTimeout(boot, 250); return; }
+    scheduleNotice();   /* お知らせは期間内なら飾りが止まっていても、タイトル／メニューで一度だけ出す */
     if (!D.season() || !D.day()) return;   /* not in the season on this device / no Santa: nothing to do */
     window.__nkSantaHook = HOOK;
     loadState();
     if (!padRaf) syncPads();
     setInterval(function () {
+      maybeNotice();
       var on = D.santaOn ? D.santaOn() : true;
       if (!on) { if (dlg) closeDlg(); if (coins.length) clearCoins(); }
       else if (dlg && !giftBusy && D.santaBox) { dlg._box = D.santaBox() || dlg._box; placeDlg(dlg._box); }
@@ -948,6 +1036,6 @@
     }
   }
   boot.n = 0;
-  window.__nkSantaPt = { state: function () { return ST; }, reload: function () { stateP = null; return loadState(); }, spawn: spawnCoin, coins: function () { return coins; }, take: takeCoin, open: openGift, close: closeDlg, pick: function (k) { var b = dlg && dlg.querySelector('.bx.' + k); if (b) pickBox(k, b); return !!b; }, dlg: function () { return dlg; }, hook: HOOK, burst: burst, big: bigText, api: API, say: say, tr: tr, hits: hitInfo, placeClear: placeClear, showPtGain: showPtGain, popBadge: popBadge, coinTier: coinTier, coinSize: coinSize, viewRect: viewRect, clampCoinXY: clampCoinXY, reseat: reseatCoins };
+  window.__nkSantaPt = { state: function () { return ST; }, reload: function () { stateP = null; return loadState(); }, spawn: spawnCoin, coins: function () { return coins; }, take: takeCoin, open: openGift, close: closeDlg, pick: function (k) { var b = dlg && dlg.querySelector('.bx.' + k); if (b) pickBox(k, b); return !!b; }, dlg: function () { return dlg; }, hook: HOOK, burst: burst, big: bigText, api: API, say: say, tr: tr, hits: hitInfo, placeClear: placeClear, showPtGain: showPtGain, popBadge: popBadge, coinTier: coinTier, coinSize: coinSize, viewRect: viewRect, clampCoinXY: clampCoinXY, reseat: reseatCoins, notice: function () { return noticeEl; }, openNotice: openNotice, closeNotice: closeNotice, noticeKey: NOTICE_KEY, noticeInPeriod: noticeInPeriod, resetNotice: function () { closeNotice(); noticeTried = false; noticeWaited = true; try { localStorage.removeItem(NOTICE_KEY); } catch (e) {} } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
