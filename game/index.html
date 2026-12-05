@@ -32,7 +32,7 @@
 <!--nk-autoupdate--><script>
 /* 自動更新: 新しい版が公開されたら、安全なとき（タイトル画面など・試合中でない）だけ自動で読み込み直す。記録(localStorage)には触れない。 */
 (function () {
-  var PAGE_LABEL = '2026-12-05 15:59:35';
+  var PAGE_LABEL = '2026-12-05 16:37:08';
   var URL = '/househouse/version.json', KEY = 'nkReloadFor:househouse', EVERY = 60;
   function safe() { try { return !!(document.querySelector('#screen-title.active') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))); } catch (e) { return false; } }
   var busy = false;
@@ -108,7 +108,7 @@
 })();
 </script>
 <script defer src="../nk-deco.js?v=20261204013309" data-hide="#screen-match.active,#screen-setup.active" data-pets="#screen-title.active" data-hat="#screen-title .logo-main|.screen.active h2" data-rank="#screen-ranking.active" data-anchor="#screen-title .logo-main"></script>
-<script defer src="../nk-santa-pt.js?v=20261205155935" data-game="house" data-pt="#title-points" data-idkey="househouse-santa-id" data-unit="pt"></script>
+<script defer src="../nk-santa-pt.js?v=20261205163708" data-game="house" data-pt="#title-points" data-idkey="househouse-santa-id" data-unit="pt"></script>
 </head>
 <body>
   <div id="app">
@@ -444,8 +444,8 @@
   </div>
 
   <footer id="game-meta" aria-label="バージョンとアクセス数">
-    <span class="ver-pre" style="white-space:nowrap">バージョン <span id="meta-version">2026-12-05 15:59:35</span></span>
-    <span id="app-version">2026-12-05 15:59:35</span>
+    <span class="ver-pre" style="white-space:nowrap">バージョン <span id="meta-version">2026-12-05 16:37:08</span></span>
+    <span id="app-version">2026-12-05 16:37:08</span>
     <span class="meta-sep" aria-hidden="true">｜</span>
     <span id="meta-visits" class="meta-visits"><span class="meta-visits-label">アクセス</span> <img id="meta-visits-badge" alt="access" width="70" height="20" /></span>
     <span class="meta-sep" aria-hidden="true" hidden>｜</span>
@@ -453,7 +453,7 @@
   </footer>
 
   <script type="module">
-    import { init } from './js/game.js?v=20261205155935';
+    import { init } from './js/game.js?v=20261205163708';
     init().catch((e) => {
       console.error(e);
       const n = document.getElementById('peer-note');
