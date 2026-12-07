@@ -3,8 +3,8 @@
  * 普通レベル matches never touch the streak / ranking).
  * NEW localStorage keys only (never rename existing progress keys). Each has a -bak copy.
  */
-import { sealScore } from './seal.js?v=20261207213424';
-import { $, showScreen, attachScrollHint } from './ui.js?v=20261207213424';
+import { sealScore } from './seal.js?v=20261207213851';
+import { $, showScreen, attachScrollHint } from './ui.js?v=20261207213851';
 
 const PROD_API = 'https://house-ranking.nikkukyuu.workers.dev';
 const TEST_API = 'https://house-ranking-test.nikkukyuu.workers.dev';
@@ -648,6 +648,58 @@ function setRkMsg(text, kind) {
   el.className = 'rk-nick-msg' + (kind ? ' ' + kind : '');
 }
 
+/* 各プレイヤーのメダル: 画面に入った行だけ /medals?ids=（最大4人ずつ・同時2件まで）で取得し、開いている間は使い回す */
+const rkMedalCache = new Map(); // pid -> entry
+const rkMedalWait = new Set();
+let rkMedalIO = null, rkMedalBusy = 0;
+function rkPaintMedals(el) {
+  const e = rkMedalCache.get(el.dataset.pid);
+  if (!e || el.dataset.done) return;
+  el.dataset.done = '1';
+  const n = {};
+  for (const m of e.list || []) {
+    if (!['day', 'week', 'month', 'year'].includes(m.type) || !(m.rank >= 1 && m.rank <= 3)) continue;
+    const k = `${m.type}_${m.rank}`; n[k] = (n[k] || 0) + 1;
+  }
+  const ORDER = { year: 0, month: 1, week: 2, day: 3 };
+  const list = Object.entries(n).map(([k, c]) => { const [t, r] = k.split('_'); return [t, Number(r), c]; })
+    .sort((a, b) => (ORDER[a[0]] - ORDER[b[0]]) || (a[1] - b[1]));
+  if (!list.length) { el.remove(); return; }
+  for (const [type, rank, c] of list.slice(0, 5)) {
+    const it = document.createElement('span'); it.className = 'tm-item';
+    it.appendChild(medalCanvas(type, rank, 22));
+    if (c > 1) { const b = document.createElement('b'); b.className = 'tm-n'; b.textContent = '×' + c; it.appendChild(b); }
+    el.appendChild(it);
+  }
+  if (list.length > 5) { const more = document.createElement('span'); more.className = 'tm-more'; more.textContent = '+' + (list.length - 5); el.appendChild(more); }
+}
+function rkPumpMedals() {
+  while (rkMedalBusy < 2 && rkMedalWait.size) {
+    const ids = [...rkMedalWait].slice(0, 4);
+    ids.forEach((id) => rkMedalWait.delete(id));
+    rkMedalBusy++;
+    fetchMedals(ids).then((r) => {
+      if (r && r.ok) for (const id of ids) rkMedalCache.set(id, (r.medals && r.medals[id]) || { list: [] });
+    }).catch(() => {}).then(() => {
+      rkMedalBusy--;
+      document.querySelectorAll('#rk-list .rk-rowmedals[data-pid]:not([data-done])').forEach(rkPaintMedals);
+      rkPumpMedals();
+    });
+  }
+}
+function rkWatchMedals(list, root) {
+  if (rkMedalIO) rkMedalIO.disconnect();
+  rkMedalWait.clear();
+  const els = [...list.querySelectorAll('.rk-rowmedals[data-pid]')];
+  const want = (el) => { if (rkMedalCache.has(el.dataset.pid)) rkPaintMedals(el); else rkMedalWait.add(el.dataset.pid); };
+  if (typeof IntersectionObserver === 'undefined') { els.slice(0, 12).forEach(want); rkPumpMedals(); return; }
+  rkMedalIO = new IntersectionObserver((ents) => {
+    for (const en of ents) if (en.isIntersecting) { rkMedalIO.unobserve(en.target); const m = en.target.querySelector('.rk-rowmedals[data-pid]'); if (m) want(m); }
+    rkPumpMedals();
+  }, { root: root || null, rootMargin: '200px 0px' });
+  els.forEach((el) => rkMedalIO.observe(el.closest('li') || el));
+}
+
 let rkSeq = 0; // 最新の描画だけが画面を更新する（ニックネーム変更前に飛んだ古い応答が、変更後の画面を古い名前で上書きしないように）
 async function renderRanking() {
   const seq = ++rkSeq;
@@ -723,6 +775,11 @@ async function renderRanking() {
         nt.appendChild(you);
       }
       name.appendChild(nt);
+      if (/^h[0-9a-f]{24}$/.test(String(row.id || ''))) {
+        const md = document.createElement('span');
+        md.className = 'rk-rowmedals'; md.dataset.pid = row.id;
+        name.appendChild(md);
+      }
       const score = document.createElement('span');
       score.className = 'rk-score';
       score.textContent = formatRankTime(row.ms);
@@ -736,6 +793,7 @@ async function renderRanking() {
       list.appendChild(li);
     });
   }
+  rkWatchMedals(list, $('rk-scroll'));
   if (meBox) {
     meBox.classList.toggle('has-me', !!r.me);
     meBox.classList.toggle('no-me', !r.me);
