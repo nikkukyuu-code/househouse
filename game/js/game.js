@@ -9,20 +9,20 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261202192355';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261202192355';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261202192355';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261202192355';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261202192355';
+} from './house.js?v=20261207213424';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261207213424';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261207213424';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261207213424';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261207213424';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi, setRankContext,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261202192355';
+} from './ranking.js?v=20261207213424';
 
-export const GAME_VERSION = '2026-12-05 21:06:57';
-export const GAME_VERSION_BUST = '20261205210657';
-export const GAME_BUILD_TIME = 1796472417355;
+export const GAME_VERSION = '2026-12-07 21:34:24';
+export const GAME_VERSION_BUST = '20261207213424';
+export const GAME_BUILD_TIME = 1796646864287;
 
 const blueprint = createBlueprint();
 
@@ -3793,6 +3793,12 @@ function bindControls() {
     openRanking();
   });
   bindRankingUi();
+  // タイトルのメダル欄: 押すとランキングを開く（順位とメダルはこのときだけ取得して保存。タイトル表示では通信しない）
+  bindTap($('title-medals'), () => {
+    unlockAudio();
+    sfx('tap');
+    openRanking();
+  });
   bindTap($('btn-shop'), () => {
     sfx('tap');
     openHouseShop();

@@ -3,8 +3,8 @@
  * 普通レベル matches never touch the streak / ranking).
  * NEW localStorage keys only (never rename existing progress keys). Each has a -bak copy.
  */
-import { sealScore } from './seal.js?v=20261202192355';
-import { $, showScreen, attachScrollHint } from './ui.js?v=20261202192355';
+import { sealScore } from './seal.js?v=20261207213424';
+import { $, showScreen, attachScrollHint } from './ui.js?v=20261207213424';
 
 const PROD_API = 'https://house-ranking.nikkukyuu.workers.dev';
 const TEST_API = 'https://house-ranking-test.nikkukyuu.workers.dev';
@@ -302,17 +302,33 @@ function medalCanvas(type, rank, cssSize) {
   g.fillStyle = '#3a2208'; g.font = `900 ${Math.round(S * 0.38)}px sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(String(rank), cx, cy - S * 0.04);
-  const lb = type === 'day' ? '日' : type === 'week' ? '週' : type === 'month' ? '月' : type === 'year' ? '年' : '';
+  let lb = type === 'day' ? '日' : type === 'week' ? '週' : type === 'month' ? '月' : type === 'year' ? '年' : '';
   if (lb) {
-    const bw = S * 0.42, bh = S * 0.22, bx = cx - bw / 2, by = cy + R * 0.42;
+    // 他言語: 期間名（Daily など）は漢字1字より長いので、札を広げて文字を縮め、読めないときは頭文字（D/W/M/Y）にする
+    const NKI = typeof window !== 'undefined' ? window.NKI18N : null;
+    const trans = !!(NKI && NKI.t && NKI.lang && NKI.lang !== 'ja');
+    let bw = S * 0.42, fs = Math.round(S * 0.16);
+    if (trans) {
+      const maxW = S * 0.84, fnt = (px) => `800 ${px}px sans-serif`;
+      let t = String(NKI.t(PERIOD_JA[type]) || lb);
+      g.font = fnt(S * 0.2);
+      let tw = g.measureText(t).width;
+      if (tw > maxW - S * 0.1) {
+        const k = (maxW - S * 0.1) / tw;
+        if (S * 0.2 * k < S * 0.14) { try { t = Array.from(t)[0].toLocaleUpperCase(NKI.lang); } catch (_) { t = Array.from(t)[0]; } g.font = fnt(S * 0.2); tw = g.measureText(t).width; }
+        else { fs = S * 0.2 * k; g.font = fnt(fs); tw = g.measureText(t).width; }
+      } else fs = S * 0.2;
+      lb = t; bw = Math.max(S * 0.34, Math.min(maxW, tw + S * 0.12));
+    }
+    const bh = S * 0.22, bx = cx - bw / 2, by = cy + R * 0.42;
     g.fillStyle = PERIOD_COL[type] || '#888';
     g.strokeStyle = '#1a1008'; g.lineWidth = 1;
     g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 3) : g.rect(bx, by, bw, bh);
     g.fill(); g.stroke();
-    g.fillStyle = '#fff'; g.font = `800 ${Math.round(S * 0.16)}px sans-serif`;
+    g.fillStyle = '#fff'; g.font = `800 ${fs}px sans-serif`;
     g.fillText(lb, cx, by + bh / 2 + 0.5);
   }
-  cv.title = `${PERIOD_JA[type] || ''}${rank}位 ${M.name}メダル`;
+  cv.title = `${PERIOD_JA[type] || ''} ${rank}位 ${M.name}メダル`;
   return cv;
 }
 export function medalShelf(entry, { compact = false, max = 12, scale = 1 } = {}) {
@@ -330,12 +346,108 @@ export function medalShelf(entry, { compact = false, max = 12, scale = 1 } = {})
   return box;
 }
 
+/* ---------- タイトルのメダル表示 ----------
+ * タイトルはランキングサーバーに一切つながない（アクセス増を避けるため）。今週の順位とメダルは「ランキング」を押して
+ * 画面を開いたときに取得した結果を localStorage（新キー）へ保存しておき、タイトルではそれを表示するだけ。 */
+const K_MENU = 'househouse-menu-rank-cache-v1';
+function loadMenuCache() {
+  try { const t = lsGet(K_MENU); return t ? JSON.parse(t) : null; } catch (_) { return null; }
+}
+function patchMenuCache(patch) {
+  try {
+    const me = rankIdentity();
+    if (!me.id) return;
+    const prev = loadMenuCache() || {};
+    const out = prev.pid === me.id ? { ...prev } : { pid: me.id };
+    Object.assign(out, patch, { t: Date.now() });
+    lsSet(K_MENU, JSON.stringify(out));
+  } catch (_) {}
+}
+/** ランキング画面で取得済みの応答を保存するだけ（追加の通信はしない）。歴代にはメダルがないので対象外。 */
+function cacheWeekRank(r) {
+  if (!r || !r.ok || r.period !== 'week' || r.key !== periodKeys().week) return;
+  patchMenuCache({ week: r.key, total: Number(r.total) || 0, rank: r.me ? Number(r.me.rank) || 0 : 0 });
+}
+function cacheMedals(entry) {
+  const n = {};
+  for (const m of (entry && entry.list) || []) {
+    if (!['day', 'week', 'month', 'year'].includes(m.type) || !(m.rank >= 1 && m.rank <= 3)) continue;
+    const k = `${m.type}_${m.rank}`; n[k] = (n[k] || 0) + 1;
+  }
+  patchMenuCache({ medals: Object.entries(n).map(([k, c]) => { const [type, rank] = k.split('_'); return [type, Number(rank), c]; }) });
+}
+const TM_HINT_NOID = 'COM「ランカーレベル」でランキング参加';
+const TM_HINT_NOCACHE = 'メダルはランキングで確認';
+let _tmSig = '', _tmRO = null, _tmW = 0;
+function tmFit(shelf) {
+  const items = [...shelf.querySelectorAll('.tm-item')];
+  if (!items.length) return;
+  const right = () => shelf.getBoundingClientRect().right + 0.5;
+  if (!shelf.getBoundingClientRect().width) return; // 画面に出ていないときは測れない
+  let hidden = 0;
+  while (items.length > 1 && items[items.length - 1].getBoundingClientRect().right > right()) { items.pop().remove(); hidden++; }
+  if (!hidden) return;
+  const more = document.createElement('span'); more.className = 'tm-more'; more.textContent = '+' + hidden; shelf.appendChild(more);
+  while (items.length > 1 && more.getBoundingClientRect().right > right()) { items.pop().remove(); hidden++; more.textContent = '+' + hidden; }
+}
+/** タイトルのメダル欄を、保存済みの記録から描き直す（通信なし）。 */
+export function refreshTitleMedals(force) {
+  const strip = $('title-medals');
+  if (!strip) return;
+  const me = rankIdentity();
+  const c = loadMenuCache();
+  const valid = !!(c && me.id && c.pid === me.id);
+  const curWeek = periodKeys().week;
+  let rankTxt = '今週 ―';
+  if (valid && c.week === curWeek && c.total != null) rankTxt = c.rank ? `今週 ${c.total}人中${c.rank}位` : `今週 未参加（${c.total}人参加中）`;
+  const medals = valid && Array.isArray(c.medals) ? c.medals : null;
+  const sig = JSON.stringify([me.nickname, !!me.id, rankTxt, medals, Math.round(strip.clientWidth / 8), window.NKI18N && window.NKI18N.lang]);
+  if (!force && sig === _tmSig) return;
+  _tmSig = sig;
+  const nickEl = $('tm-nick');
+  if (nickEl) {
+    nickEl.textContent = me.nickname || DEFAULT_NICK;
+    if ((me.nickname || DEFAULT_NICK) === DEFAULT_NICK) nickEl.removeAttribute('data-nk-noi18n'); else nickEl.setAttribute('data-nk-noi18n', '');
+  }
+  const rkEl = $('tm-rank');
+  if (rkEl) { rkEl.textContent = rankTxt; rkEl.classList.toggle('in', /人中/.test(rankTxt)); }
+  const shelf = $('tm-shelf');
+  if (!shelf) return;
+  const note = (t) => { const e = document.createElement('span'); e.className = 'tm-none'; e.textContent = t; return e; };
+  strip.classList.toggle('has-hint', !me.id || !medals || !medals.length);
+  if (!_tmRO && typeof ResizeObserver !== 'undefined') {
+    // 翻訳後の文字幅や画面サイズが変わって棚の幅が変わったら、はみ出すメダルを「+n」にまとめ直す
+    _tmRO = new ResizeObserver(() => { const w = Math.round(shelf.clientWidth); if (Math.abs(w - _tmW) > 1) { _tmW = w; refreshTitleMedals(true); } });
+    _tmRO.observe(shelf);
+  }
+  _tmW = Math.round(shelf.clientWidth);
+  if (!me.id) { shelf.replaceChildren(note(TM_HINT_NOID)); return; }
+  if (!medals) { shelf.replaceChildren(note(TM_HINT_NOCACHE)); return; }
+  if (!medals.length) { shelf.replaceChildren(note('メダルなし')); return; }
+  const ORDER = { year: 0, month: 1, week: 2, day: 3 };
+  const list = medals.filter((m) => m[0] in ORDER).sort((a, b) => (ORDER[a[0]] - ORDER[b[0]]) || (a[1] - b[1])).slice(0, 8);
+  const frag = document.createDocumentFragment();
+  for (const [type, rank, n] of list) {
+    const it = document.createElement('span'); it.className = 'tm-item';
+    it.appendChild(medalCanvas(type, rank, 28));
+    if (n > 1) { const b = document.createElement('b'); b.className = 'tm-n'; b.textContent = '×' + n; it.appendChild(b); }
+    frag.appendChild(it);
+  }
+  shelf.replaceChildren(frag);
+  requestAnimationFrame(() => tmFit(shelf));
+}
+if (typeof window !== 'undefined') {
+  let _tmT = 0;
+  window.addEventListener('resize', () => { clearTimeout(_tmT); _tmT = setTimeout(() => { try { refreshTitleMedals(true); } catch (_) {} }, 150); });
+}
+
 /* ---------- streak / HUD / result UI ---------- */
 /** true only during a ランカーレベル match (the only difficulty counted for the ranking): HUD streak + あと1勝 banner. */
 let _rankCtx = false;
 export function setRankContext(on) { _rankCtx = !!on; }
 export function refreshStreakUi() {
   ensureRankFxStyle();
+  try { refreshTitleMedals(); } catch (_) {}
   const s = loadStreak();
   const title = $('title-streak');
   if (title) {
@@ -554,6 +666,7 @@ async function renderRanking() {
     b.classList.toggle('active', b.dataset.period === period);
   });
   const r = await fetchRanking(period, key);
+  cacheWeekRank(r); // タイトル用の保存（追加の通信なし）
   if (seq !== rkSeq) return; // もっと新しい描画が始まっている（古い応答は捨てる）
   if (!r.ok) {
     list.innerHTML = `<li class="rk-err">${r.message || '読み込みに失敗しました'}</li>`;
@@ -633,6 +746,7 @@ async function renderRanking() {
   const shelf = $('rk-my-medals');
   if (shelf && myId) {
     const med = await fetchMedals([myId]);
+    if (med && med.ok) cacheMedals(med.medals && med.medals[myId]);
     if (seq !== rkSeq) return;
     shelf.innerHTML = '';
     if (med.ok && med.medals && med.medals[myId]) shelf.appendChild(medalShelf(med.medals[myId], { scale: 1.05 }));
