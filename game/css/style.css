@@ -2703,3 +2703,10 @@ html, body, #app { height: var(--app-h, 100dvh); }
 #screen-ranking .rk-rowmedals canvas { display: block; }
 #screen-ranking .rk-rowmedals .tm-n { margin: 0 1px 0 -3px; padding: 0 3px; font-size: 0.56rem; font-weight: 900; line-height: 1.3; color: #fff; background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 6px; align-self: flex-end; }
 #screen-ranking .rk-rowmedals .tm-more { align-self: center; font-size: 0.66rem; font-weight: 900; color: #ffe39a; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 210, 90, 0.5); border-radius: 8px; padding: 0 5px; line-height: 1.3; }
+
+/* リプレイ: タイトルの「ランキング」と「リプレイ」を1行に並べる（タイトルの高さは変えない） */
+.rank-replay-row { display: flex; gap: 8px; width: 100%; }
+.rank-replay-row > .btn { flex: 1 1 0; min-width: 0; padding-left: 6px !important; padding-right: 6px !important; white-space: nowrap; overflow: hidden; }
+#screen-title .btn-col > .rank-replay-row { grid-column: 1 / -1; }
+.btn-replay { background: linear-gradient(180deg, #4a1820 0%, #2a0c12 100%); color: #ffd6dc; border: 1.5px solid #e86a7a; font-weight: 800; box-shadow: 0 0 12px rgba(232, 106, 122, .3); }
+.btn-replay:active { filter: brightness(1.12); }

@@ -9,20 +9,21 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261207213851';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261207213851';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261207213851';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261207213851';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261207213851';
+} from './house.js?v=20261213013404';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261213013404';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261213013404';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261213013404';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261213013404';
+import { ReplayRecorder, initReplay, attachEndPrompt, isReplayOpen, openMenu as openReplayMenu } from './replay.js?v=20261213013404';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi, setRankContext,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261207213851';
+} from './ranking.js?v=20261213013404';
 
-export const GAME_VERSION = '2026-12-07 21:38:51';
-export const GAME_VERSION_BUST = '20261207213851';
-export const GAME_BUILD_TIME = 1796647131120;
+export const GAME_VERSION = '2026-12-13 01:34:04';
+export const GAME_VERSION_BUST = '20261213013404';
+export const GAME_BUILD_TIME = 1797093244893;
 
 const blueprint = createBlueprint();
 
@@ -299,6 +300,7 @@ if (typeof window !== 'undefined' && /[?&]debug=1\b/.test(location.search)) { wi
 
 /** Big floor badge + 3-step gauge on each board (match + setup). */
 function updateFloorBadges() {
+  if (isReplayOpen()) return; // リプレイ再生中は記録したバッジを表示
   const items = [
     ['canvas-bot', S.me ? S.me.floor : null],
     ['canvas-top', S.foe ? S.foe.floor : null],
@@ -2040,7 +2042,17 @@ function setupCanvasTap(e) {
  * Bottom (you in THEIR house): never show untriggered chest/traps;
  *   only triggered traps (spent hole/mark). Chest only after found/end.
  */
-function redrawMatchView(ctx, canvas, explorer, houseShown, showSecrets, triggered, isOpponentView) {
+/** Each board frame starts from the same canvas state (save/restore), so nothing left over from the
+ *  previous frame (text align, line width, alpha…) changes the next one — live and replay draw identically. */
+let drawClock = null; // one clock value per drawn frame (live: tick time / replay: recorded time)
+const drawNowMs = () => (drawClock != null ? drawClock : performance.now());
+function redrawMatchView(ctx, canvas, explorer, houseShown, showSecrets, triggered, isOpponentView, frameNow) {
+  drawClock = frameNow != null ? frameNow : performance.now();
+  ctx.save();
+  try { redrawMatchViewInner(ctx, canvas, explorer, houseShown, showSecrets, triggered, isOpponentView); }
+  finally { ctx.restore(); drawClock = null; }
+}
+function redrawMatchViewInner(ctx, canvas, explorer, houseShown, showSecrets, triggered, isOpponentView) {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   ctx.fillStyle = isOpponentView ? '#1a1020' : '#101820';
@@ -2061,7 +2073,7 @@ function redrawMatchView(ctx, canvas, explorer, houseShown, showSecrets, trigger
     const fy = hero ? hero.y : explorer.y;
     const cx = ox + (fx + 0.5) * cs;
     const cy = oy + (fy + 0.5) * cs;
-    const pulse = Math.sin((S.slowMoPulse || performance.now() * 0.01) * 0.01);
+    const pulse = Math.sin((S.slowMoPulse || drawNowMs() * 0.01) * 0.01);
     const lethal = !!(hero && (hero.lethal || (S.ended && (S.endReason === 'hp_me' || S.endReason === 'hp_foe'))));
     const zoom = hero
       ? (lethal ? 1.85 + 0.14 * pulse : 1.55 + 0.12 * pulse)
@@ -2077,7 +2089,7 @@ function redrawMatchView(ctx, canvas, explorer, houseShown, showSecrets, trigger
 
   // Base tiles only — never leak secrets via drawHouse items
   // Top (opponent in my house) uses player cosmetic skin; bottom stays basic
-  const skinId = isOpponentView ? playerSkinId() : 'basic';
+  const skinId = isOpponentView ? (S._rpSkin || playerSkinId()) : 'basic';
   drawHouse(ctx, blueprint, null, drawFloor, {
     showChest: false,
     showTraps: false,
@@ -2153,7 +2165,7 @@ function redrawMatchView(ctx, canvas, explorer, houseShown, showSecrets, trigger
   const color = isOpponentView ? COLORS.player2 : COLORS.player1;
   const pulse = S.time * 0.008;
   // While the DOM fall/landing figure is shown, don't draw the board piece (no duplicate)
-  const pieceHidden = performance.now() < ((S._fallHide && S._fallHide[isOpponentView ? 'top' : 'bot']) || 0);
+  const pieceHidden = drawNowMs() < ((S._fallHide && S._fallHide[isOpponentView ? 'top' : 'bot']) || 0);
 
   if (hero) {
     // Giant character + chest/trap at the hit cell
@@ -2161,7 +2173,7 @@ function redrawMatchView(ctx, canvas, explorer, houseShown, showSecrets, trigger
     const hy = oy + hero.y * cs + cs / 2;
     const lethal = !!(hero.lethal || (S.ended && (S.endReason === 'hp_me' || S.endReason === 'hp_foe')));
     const base = lethal ? 2.85 : 2.25;
-    const big = base + 0.15 * Math.sin((S.slowMoPulse || performance.now() * 0.01) * 0.012);
+    const big = base + 0.15 * Math.sin((S.slowMoPulse || drawNowMs() * 0.01) * 0.012);
     ctx.save();
     ctx.translate(hx, hy);
     ctx.scale(big, big);
@@ -2264,7 +2276,7 @@ function startHeroFocus(opts) {
 
 function heroFocusActive(isOpponentView) {
   const h = S.heroFocus;
-  if (!h || performance.now() >= h.until) return null;
+  if (!h || drawNowMs() >= h.until) return null;
   const view = isOpponentView ? 'top' : 'bot';
   return h.view === view ? h : null;
 }
@@ -2525,6 +2537,16 @@ function drawResultChestReveal(chest, reason) {
 /** On ANY loss (宝箱を取られた／体力ゼロなど), show opponent chest location. */
 function showResultScreen(iWon, reasonText) {
   try { if (window.__nkVisitBattleEnd) window.__nkVisitBattleEnd(iWon ? 'win' : 'lose'); } catch (_) {}
+  // リプレイ: 対戦の記録を端末内（IndexedDB）に保存し、結果画面に「リプレイを見ますか？」を出す
+  try {
+    const ov0 = $('result-overlay');
+    if (ov0) ov0.querySelectorAll('.rp-end').forEach((n) => n.remove());
+    if (S._rec) {
+      const rec = S._rec; S._rec = null;
+      const savedP = rec.finish(rpMeta(iWon));
+      attachEndPrompt(ov0, savedP);
+    }
+  } catch (_) { /* never block the result screen */ }
   const overlay = $('result-overlay');
   const title = $('result-title');
   const reasonEl = $('result-reason');
@@ -2839,12 +2861,15 @@ function tick(ts) {
 
   updateChestAlarms();
 
+  const drawNow = performance.now();
   if (ctxTop && S.foe) {
-    redrawMatchView(ctxTop, canvTop, S.foe, S.myHouse, true, S.foeTriggered, true);
+    redrawMatchView(ctxTop, canvTop, S.foe, S.myHouse, true, S.foeTriggered, true, drawNow);
   }
   if (ctxBot && S.me) {
-    redrawMatchView(ctxBot, canvBot, S.me, S.theirHouse, false, S.myTriggered, false);
+    redrawMatchView(ctxBot, canvBot, S.me, S.theirHouse, false, S.myTriggered, false, drawNow);
   }
+  // リプレイ録画（描いた状態をそのまま記録。ゲームの処理には影響しない）
+  if (S._rec) S._rec.frame(drawNow);
 
   // Repeat alarm blip while anyone is in a chest room
   if (!S.ended && S.chestAlarm && S.chestAlarm.top) {
@@ -3215,6 +3240,7 @@ function hideIngameTipUi() {
 
 /* ---------- Flow ---------- */
 function goTitle() {
+  rpAbort();
   S.phase = 'title';
   loadBattleCount(document.getElementById('meta-battles'));
   refreshStreakUi();
@@ -3232,6 +3258,7 @@ function goTitle() {
 }
 
 function startSetup() {
+  rpAbort();
   S.phase = 'setup';
   S.myHouse = createEmptyHouseData();
   S.theirHouse = createEmptyHouseData();
@@ -3391,6 +3418,67 @@ function syncSearchClock() {
   else searchClockStart();
 }
 
+/* ---------- リプレイ（js/replay.js） ---------- */
+function rpAbort() { if (S._rec) { try { S._rec.abort(); } catch (_) {} S._rec = null; } }
+function rpModeTag() {
+  if (S.mode === 'com') return comTier() === 'strong' ? 'strong' : 'normal';
+  if (S.mode && S.mode.startsWith('online')) return 'pvp';
+  if (S.mode === 'local') return 'local';
+  return 'normal';
+}
+function rpMeta(iWon) {
+  const mode = rpModeTag();
+  const pt = typeof S._pointsGained === 'number' ? S._pointsGained : 0;
+  return { mode, won: !!iWon, hp: Number(S.myHp) || 0, foeHp: Number(S.foeHp) || 0, maxHp: MAX_HP, reason: S.endReason || '', pt: mode === 'pvp' ? 0 : pt, lv: S._enemyLv || 0 };
+}
+const rpEx = (e) => (e ? { floor: e.floor, x: e.x, y: e.y, foundChest: !!e.foundChest } : null);
+const RP_REC_HOOKS = {
+  header: () => ({ my: parseHouse(S.myHouse), their: parseHouse(S.theirHouse), skin: playerSkinId() }),
+  paused: () => !!S.ingameTipOpen || S.phase !== 'match' || !($('screen-match') && $('screen-match').classList.contains('active')),
+  snap: () => ({
+    me: rpEx(S.me), foe: rpEx(S.foe),
+    mT: [...S.myTriggered], fT: [...S.foeTriggered],
+    fx: S.fx.map((f) => ({ view: f.view, text: f.text, color: f.color, age: f.age, life: f.life })),
+    hero: S.heroFocus ? { ...S.heroFocus } : null,
+    sm: !!S.slowMo, smf: S.slowMoFocus || null, smp: S.slowMoPulse || 0,
+    ca: S.chestAlarm ? { top: !!S.chestAlarm.top, bot: !!S.chestAlarm.bot } : null,
+    t: S.time, rv: !!S.revealSecrets, en: !!S.ended, er: S.endReason || '',
+    fh: S._fallHide ? { ...S._fallHide } : {},
+  }),
+  onSample: null,
+};
+const RP_KEYS = ['me', 'foe', 'myHouse', 'theirHouse', 'myTriggered', 'foeTriggered', 'fx', 'heroFocus', 'slowMo', 'slowMoFocus', 'slowMoPulse', 'chestAlarm', 'time', 'revealSecrets', 'ended', 'endReason', '_fallHide', '_rpSkin'];
+/** Replay: draw a recorded frame with the same redrawMatchView() (S is swapped only for the draw, then restored). */
+function rpDraw(R, hdr, vnow) {
+  if (!canvTop || !canvBot || !ctxTop || !ctxBot) { canvTop = $('canvas-top'); canvBot = $('canvas-bot'); resizeCanvases(); }
+  const saved = {};
+  for (const k of RP_KEYS) saved[k] = S[k];
+  try {
+    S.me = R.me; S.foe = R.foe; S.myHouse = hdr.my; S.theirHouse = hdr.their;
+    S.myTriggered = new Set(R.mT || []); S.foeTriggered = new Set(R.fT || []);
+    S.fx = R.fx || []; S.heroFocus = R.hero || null;
+    S.slowMo = !!R.sm; S.slowMoFocus = R.smf || null; S.slowMoPulse = R.smp || 0;
+    S.chestAlarm = R.ca || { top: false, bot: false };
+    S.time = R.t || 0; S.revealSecrets = !!R.rv; S.ended = !!R.en; S.endReason = R.er || '';
+    S._fallHide = R.fh || {}; S._rpSkin = hdr.skin || null;
+    if (ctxTop && S.foe) redrawMatchView(ctxTop, canvTop, S.foe, S.myHouse, true, S.foeTriggered, true, vnow);
+    if (ctxBot && S.me) redrawMatchView(ctxBot, canvBot, S.me, S.theirHouse, false, S.myTriggered, false, vnow);
+  } finally {
+    for (const k of RP_KEYS) S[k] = saved[k];
+  }
+}
+function rpInit() {
+  initReplay({
+    show: () => { showScreen('screen-match'); },
+    showMenu: () => { showScreen('screen-replay-menu'); },
+    goTitle: () => goTitle(),
+    leaveGame: () => goTitle(),
+    layout: () => { canvTop = $('canvas-top'); canvBot = $('canvas-bot'); resizeCanvases(); },
+    draw: rpDraw,
+  });
+}
+if (typeof window !== 'undefined' && /[?&]debug=1\b/.test(location.search)) window.__hhRp = { hooks: RP_REC_HOOKS, rpDraw, S };
+
 function startMatch() {
   // bc: count once per match start (COM / local always; online: host only)
   // 対人戦 (online host): visit-log START now, abacus bc only when the match completes (endGame)
@@ -3464,6 +3552,8 @@ function startMatch() {
   canvBot = $('canvas-bot');
   resizeCanvases();
   updateHpBars();
+  rpAbort();
+  S._rec = ReplayRecorder.create(RP_REC_HOOKS);
 
   lastTs = 0;
   cancelAnimationFrame(animId);
@@ -3791,6 +3881,12 @@ function bindControls() {
     unlockAudio();
     sfx('tap');
     openRanking();
+  });
+  rpInit();
+  bindTap($('btn-replay'), () => {
+    unlockAudio();
+    sfx('tap');
+    openReplayMenu();
   });
   bindRankingUi();
   // タイトルのメダル欄: 押すとランキングを開く（順位とメダルはこのときだけ取得して保存。タイトル表示では通信しない）
