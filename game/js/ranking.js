@@ -3,8 +3,8 @@
  * 普通レベル matches never touch the streak / ranking).
  * NEW localStorage keys only (never rename existing progress keys). Each has a -bak copy.
  */
-import { sealScore } from './seal.js?v=20261213013404';
-import { $, showScreen, attachScrollHint } from './ui.js?v=20261213013404';
+import { sealScore } from './seal.js?v=20261223052642';
+import { $, showScreen, attachScrollHint } from './ui.js?v=20261223052642';
 
 const PROD_API = 'https://house-ranking.nikkukyuu.workers.dev';
 const TEST_API = 'https://house-ranking-test.nikkukyuu.workers.dev';
@@ -20,7 +20,10 @@ const K_PENDING = 'househouse-rank-pending-v1';
 export const FAIL_MSG = '登録に失敗しました。今は混み合っているのですみませんが24時間後ランキングを押して登録し直してください。';
 export const DEFAULT_NICK = '名無し';
 export const DUP_MSG = '重複していますので数字を付加しました';
-const PENDING_MAX = 8;
+const PENDING_MAX = 20;
+const LATE_PREFIX = 'late:';
+const LATE_KEEP_MS = 6.9 * 24 * 3600 * 1000; // server accepts tokenless results up to 7 days after the match
+const AUTO_RETRY_GAP_MS = 15000;           // automatic resend throttle (the button ignores it)
 const JST = 9 * 3600 * 1000;
 
 function lsGet(k) {
@@ -164,10 +167,18 @@ export function applyComResult(won, searchMs) {
 
 /* ---------- match token + submit ---------- */
 let _match = null;
+const randHex = (n) => { const u = new Uint8Array(n); crypto.getRandomValues(u); return [...u].map((x) => x.toString(16).padStart(2, '0')).join(''); };
 
+/**
+ * Called when a ランカーレベル COM match starts. Always creates a local match record with a random "lid" first, so
+ * even when register / match-start fail (no token) the finished result can still be saved on this device and
+ * registered later (tokenless late registration, sealed under "late:<lid>").
+ */
 export async function beginComRankMatch() {
+  const m = { token: null, lid: randHex(16), startedAt: Date.now() };
+  _match = m;
   const en = await ensurePlayer();
-  if (!en.ok) return { ok: false, message: en.message };
+  if (!en.ok) return { ok: false, message: en.message, tokenless: true };
   let me = rankIdentity();
   let r = await api('/match/start', { method: 'POST', body: { id: me.id, secret: me.secret } });
   if (!r.ok && r.status === 401) {
@@ -178,52 +189,130 @@ export async function beginComRankMatch() {
       r = await api('/match/start', { method: 'POST', body: { id: me.id, secret: me.secret } });
     }
   }
-  if (!r.ok || !r.token) return r;
-  _match = { token: r.token, startedAt: Date.now() };
+  if (!r.ok || !r.token) return { ...r, tokenless: true };
+  if (_match === m) m.token = r.token; // (a cancelled / replaced match keeps no token)
   return { ok: true, token: r.token };
 }
 
 export function cancelComRankMatch() { _match = null; }
 
+const keyOf = (it) => (it && (it.token || (it.lid ? LATE_PREFIX + it.lid : '')));
 function pendingList() {
-  try { return JSON.parse(lsGet(K_PENDING) || '[]') || []; } catch (_) { return []; }
+  try { const l = JSON.parse(lsGet(K_PENDING) || '[]'); return Array.isArray(l) ? l.filter((x) => x && keyOf(x)) : []; } catch (_) { return []; }
 }
-function pendingSave(list) { lsSet(K_PENDING, JSON.stringify(list.slice(-PENDING_MAX))); }
+function pendingSave(list) { lsSet(K_PENDING, JSON.stringify(list.slice(-PENDING_MAX))); notifyPending(); }
 function pendingAdd(item) {
-  const l = pendingList().filter((x) => x.token !== item.token);
+  const k = keyOf(item);
+  const l = pendingList().filter((x) => keyOf(x) !== k);
   l.push(item); pendingSave(l);
 }
-function pendingRemove(token) { pendingSave(pendingList().filter((x) => x.token !== token)); }
+function pendingRemove(key) { pendingSave(pendingList().filter((x) => keyOf(x) !== key)); }
+export function pendingCount() { return pendingList().length; }
+export function pendingHas(key) { return !!key && pendingList().some((x) => keyOf(x) === key); }
+function notifyPending() {
+  try { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('hh-rank-pending', { detail: { count: pendingList().length } })); } catch (_) {}
+}
 function isTransient(r) { return !!(r.offline || !r.status || r.status === 408 || r.status === 429 || r.status >= 500); }
 
 export async function submitComResult(won, searchMs) {
-  const token = _match && _match.token;
+  const m = _match;
   _match = null;
-  if (!token) return { ok: false, skipped: true };
-  const me = rankIdentity();
-  if (!me.id || !me.secret) return { ok: false, skipped: true };
+  if (!m) return { ok: false, skipped: true };
+  await settleFlush(); // older saved results go first (keeps the win streak order on the server)
   const payload = { s: Math.max(0, Math.round(Number(searchMs) || 0)), w: won ? 1 : 0 };
-  let sealed;
-  try { sealed = await sealScore(token, payload); }
-  catch (e) { return { ok: false, message: '署名に失敗しました' }; }
-  const r = await api('/match/submit', { method: 'POST', body: { id: me.id, secret: me.secret, token, ...sealed }, timeout: 10000 });
-  if (r.ok) { pendingRemove(token); return r; }
-  if (isTransient(r)) {
-    pendingAdd({ token, sealed, won: payload.w, ms: payload.s, at: Date.now() });
-    return { ok: false, pending: true, message: r.message };
+  if (m.token) {
+    const me = rankIdentity();
+    if (me.id && me.secret) {
+      let sealed;
+      try { sealed = await sealScore(m.token, payload); }
+      catch (e) { return { ok: false, message: '署名に失敗しました' }; }
+      const r = await api('/match/submit', { method: 'POST', body: { id: me.id, secret: me.secret, token: m.token, ...sealed }, timeout: 10000 });
+      if (r.ok) { pendingRemove(m.token); return r; }
+      if (isTransient(r)) {
+        pendingAdd({ token: m.token, sealed, won: payload.w, ms: payload.s, at: Date.now() });
+        return { ok: false, pending: true, key: m.token, message: r.message };
+      }
+      return r;
+    }
   }
-  return r;
+  // No match token (registration / match start failed at the beginning): keep the result on this device
+  // FIRST, then try to register + send it right away.
+  const ended = Date.now();
+  const dur = Math.max(0, ended - m.startedAt);
+  let sealed;
+  try { sealed = await sealScore(LATE_PREFIX + m.lid, { s: payload.s, w: payload.w, e: ended, d: dur, k: m.lid }); }
+  catch (e) { return { ok: false, message: '署名に失敗しました' }; }
+  const item = { lid: m.lid, sealed, won: payload.w, ms: payload.s, at: ended };
+  const key = keyOf(item);
+  pendingAdd(item);
+  const fl = await retryPendingNow();
+  if (!pendingHas(key)) return { ...(fl.last && fl.last.ok ? fl.last : { ok: true }), late: true };
+  return { ok: false, pending: true, key, tokenless: true, unregistered: !!fl.registerFailed, message: fl.message };
 }
 
+let _flush = null;
+let _lastAuto = 0;
+function settleFlush() { return _flush ? _flush.catch(() => {}) : Promise.resolve(); }
+
+/** Resend everything saved on this device (oldest first). Registers first when the result has no account yet. */
+export function retryPendingNow() {
+  if (_flush) return _flush;
+  _flush = (async () => {
+    const out = { sent: 0, remaining: 0, last: null, registerFailed: false, message: '' };
+    let list = pendingList();
+    const now = Date.now();
+    // drop tokenless results the server would refuse anyway (older than 7 days)
+    const stale = list.filter((it) => it.lid && now - (Number(it.at) || 0) > LATE_KEEP_MS);
+    if (stale.length) { list = list.filter((it) => !stale.includes(it)); pendingSave(list); }
+    if (!list.length) return out;
+    list.sort((x, y) => (Number(x.at) || 0) - (Number(y.at) || 0));
+    let me = rankIdentity();
+    if (!me.id || !me.secret) {
+      if (!list.some((it) => it.lid)) return { ...out, remaining: list.length };
+      const en = await ensurePlayer();
+      if (!en.ok) return { ...out, remaining: list.length, registerFailed: true, message: en.message || FAIL_MSG };
+      me = rankIdentity();
+    }
+    let reRegistered = false;
+    for (const it of list) {
+      const key = keyOf(it);
+      const body = it.lid
+        ? { id: me.id, secret: me.secret, lid: it.lid, ...it.sealed, late: true }
+        : { id: me.id, secret: me.secret, token: it.token, ...it.sealed, late: true };
+      let r = await api('/match/submit', { method: 'POST', body, timeout: 10000 });
+      if (!r.ok && r.status === 401 && it.lid && !reRegistered) {
+        reRegistered = true;
+        const re = await api('/register', { method: 'POST', body: { nickname: me.nickname } });
+        if (re.ok) {
+          lsSet(K_ID, re.id); lsSet(K_SECRET, re.secret); lsSet(K_NICK, re.nickname);
+          me = rankIdentity();
+          body.id = me.id; body.secret = me.secret;
+          r = await api('/match/submit', { method: 'POST', body, timeout: 10000 });
+        }
+      }
+      if (r.ok) { pendingRemove(key); out.sent++; out.last = r; continue; }
+      if (it.lid ? !isTransient(r) && r.status !== 401 : (r.error === 'token' || r.error === 'seal' || r.error === 'expired')) { pendingRemove(key); continue; }
+      out.message = r.message || '';
+      break; // keep this and every newer result for the next try (order matters for the streak)
+    }
+    out.remaining = pendingList().length;
+    return out;
+  })();
+  const done = () => { _flush = null; };
+  _flush.then(done, done);
+  return _flush;
+}
+
+/** Automatic resend (start-up, title, ranking screen, back online): throttled, never throws. */
 export async function retryPending() {
-  const list = pendingList();
-  if (!list.length) return;
-  const me = rankIdentity();
-  if (!me.id || !me.secret) return;
-  for (const it of list) {
-    const r = await api('/match/submit', { method: 'POST', body: { id: me.id, secret: me.secret, token: it.token, ...it.sealed, late: true }, timeout: 10000 });
-    if (r.ok || (r.error === 'token' || r.error === 'seal' || r.error === 'expired')) pendingRemove(it.token);
-  }
+  if (!pendingList().length) return null;
+  if (!_flush && Date.now() - _lastAuto < AUTO_RETRY_GAP_MS) return null;
+  _lastAuto = Date.now();
+  try { return await retryPendingNow(); } catch (_) { return null; }
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => { _lastAuto = 0; retryPending(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') retryPending(); });
 }
 
 export function fetchRanking(period, key) {
@@ -472,11 +561,83 @@ export function refreshStreakUi() {
   }
 }
 
+/** When the result overlay (with the unregistered notice) is taller than the screen, tighten spacing in up to two steps so every button stays visible. */
+export function fitResultOverlay() {
+  const ov = $('result-overlay');
+  if (!ov) return;
+  const run = () => {
+    if (!ov.classList.contains('show') || !ov.classList.contains('fit-rank')) { ov.classList.remove('pend-tight', 'pend-tighter', 'pend-nomap'); return; }
+    ov.classList.remove('pend-tight', 'pend-tighter', 'pend-nomap');
+    // 敗北画面は「相手の宝箱」の枠が縮んで中身がはみ出すことがあるので、それも「収まっていない」とみなす
+    const cr = $('result-chest-reveal');
+    const tooTall = () => ov.scrollHeight > ov.clientHeight + 1 || (!!cr && cr.offsetParent !== null && cr.scrollHeight > cr.clientHeight + 1);
+    if (!tooTall()) return;
+    ov.classList.add('pend-tight');
+    if (!tooTall()) return;
+    ov.classList.add('pend-tighter');
+    if (!tooTall()) return;
+    ov.classList.add('pend-nomap');
+  };
+  run();
+  requestAnimationFrame(() => { run(); setTimeout(run, 350); setTimeout(run, 1200); });
+}
+if (typeof window !== 'undefined') window.addEventListener('resize', () => { try { fitResultOverlay(); } catch (_) {} });
+
+/** Result screen: the result could not be registered (no account / no token / server busy). It is saved on this device. */
+export const PEND_MSG = {
+  fail: '⚠ ランキングに登録できませんでした',
+  saved: 'この対戦の結果は端末に保存しました。通信できる状態になると自動で再登録します。',
+  btn: '↻ もう一度登録する',
+  busy: '登録中…',
+  ok: '✓ 端末に保存していた結果をランキングに登録しました',
+  still: 'まだ登録できません。結果は端末に保存されているので、あとでもう一度お試しください。',
+};
+function paintPendingBlock(wrap, sv) {
+  const box = document.createElement('div');
+  box.className = 'rr-pend';
+  box.dataset.key = sv.key;
+  wrap.appendChild(box);
+  const ovEl = $('result-overlay');
+  const setPend = (on) => { if (ovEl) ovEl.classList.toggle('has-pend', !!on); fitResultOverlay(); };
+  const line = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; box.appendChild(d); return d; };
+  const done = (last) => {
+    box.innerHTML = '';
+    line('rr-pend-ok', PEND_MSG.ok);
+    if (last && last.windowMs && last.rank) line('rr-rank', '記録を登録しました！ 歴代 ' + last.rank + '位');
+    setPend(true);
+  };
+  if (!pendingHas(sv.key)) { done(null); return; }
+  setPend(true);
+  line('rr-pend-fail', PEND_MSG.fail);
+  line('rr-pend-note', PEND_MSG.saved);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn btn-ghost btn-compact rr-pend-btn';
+  btn.textContent = PEND_MSG.btn;
+  box.appendChild(btn);
+  btn.addEventListener('click', async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = PEND_MSG.busy;
+    let r = null;
+    try { r = await retryPendingNow(); } catch (_) {}
+    if (!pendingHas(sv.key)) { done(r && r.last); return; }
+    const old = box.querySelector('.rr-pend-still');
+    if (!old) { const d = document.createElement('div'); d.className = 'rr-pend-still'; d.textContent = PEND_MSG.still; box.insertBefore(d, btn); }
+    btn.disabled = false;
+    btn.textContent = PEND_MSG.btn;
+    fitResultOverlay();
+  });
+}
+
 export function paintResultRank(info, { won, com } = {}) {
   const wrap = $('result-rank');
   if (!wrap) return;
+  const ovEl = $('result-overlay');
+  if (ovEl) ovEl.classList.remove('has-pend', 'pend-tight', 'pend-tighter', 'pend-nomap', 'fit-rank');
   if (!com) { wrap.classList.add('hidden'); wrap.innerHTML = ''; return; }
   wrap.classList.remove('hidden');
+  if (ovEl) ovEl.classList.add('fit-rank');
   const s = loadStreak();
   wrap.innerHTML = '';
   const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; wrap.appendChild(d); };
@@ -492,7 +653,8 @@ export function paintResultRank(info, { won, com } = {}) {
   }
   if (info && info.server) {
     const sv = info.server;
-    if (sv.updated && sv.rank) add('rr-rank-hit', '自己ベスト更新！ 歴代 ' + sv.rank + '位');
+    if (sv.pending && sv.key) paintPendingBlock(wrap, sv);
+    else if (sv.updated && sv.rank) add('rr-rank-hit', '自己ベスト更新！ 歴代 ' + sv.rank + '位');
     else if (sv.windowMs && sv.rank) add('rr-rank', '記録を登録しました！ 歴代 ' + sv.rank + '位');
     else if (sv.message) add('rr-msg', sv.message);
   }
@@ -522,6 +684,7 @@ export function paintResultRank(info, { won, com } = {}) {
   } else if (sv && sv.windowMs && sv.rank && !isPb) {
     celebrateRecord({ windowMs: sv.windowMs, rank: sv.rank, updated: false });
   }
+  fitResultOverlay();
 }
 
 export function showAlmostMatchBanner() {
@@ -824,8 +987,22 @@ export async function openRanking() {
   if (en.ok && en.adjusted) setRkMsg(DUP_MSG, 'ok');
   else if (!en.ok) setRkMsg(en.message || FAIL_MSG, 'err');
   if (input && en.ok && en.nickname) input.value = en.nickname;
-  retryPending();
+  const rp = pendingCount() ? retryPendingNow().catch(() => null) : null; // opening the ranking = explicit: no throttle
   await renderRanking();
+  paintPendingMsg(rp);
+}
+
+/** Ranking screen: tell the player about results still saved on this device (and when they were just registered). */
+const RK_PEND = {
+  saved: '端末に保存された未登録の対戦結果があります。通信できる状態で、ランキングを開き直すと再登録します。',
+  sent: '✓ 端末に保存していた結果をランキングに登録しました',
+};
+async function paintPendingMsg(p) {
+  let r = null;
+  try { r = await p; } catch (_) {}
+  if (!document.getElementById('screen-ranking') || !document.getElementById('screen-ranking').classList.contains('active')) return;
+  if (pendingCount() > 0) setRkMsg(RK_PEND.saved, 'err');
+  else if (r && r.sent > 0) { setRkMsg(RK_PEND.sent, 'ok'); renderRanking(); }
 }
 
 export function bindRankingUi() {
@@ -889,6 +1066,8 @@ export function installDebugHook(applySearchMs) {
     applyComResult,
     beginComRankMatch,
     submitComResult,
+    retryPendingNow,
+    pendingCount,
     fetchRanking,
     setNickname,
     ensurePlayer,

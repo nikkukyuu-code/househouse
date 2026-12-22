@@ -7,6 +7,12 @@ const MIN_MS = 200;                 // client-measured search time floor per win
 const MIN_WALL_MS = 500;            // server-measured token age floor
 const MAX_TOKEN_AGE_SEC = 6 * 3600;
 const LATE_MAX_AGE_SEC = 48 * 3600;
+// Tokenless late registration: a result whose match start never got a token (register / match-start failed).
+const LATE_PREFIX = 'late:';
+const LATE_TOKENLESS_MAX_AGE_SEC = 7 * 24 * 3600; // may be resent for 7 days after the match ended
+const LATE_SKEW_MS = 5 * 60 * 1000;               // allow a small client-clock lead
+const LATE_PER_HOUR_PLAYER = 20;
+const NICK_MAX = 12;
 let SEAL_SECRET = 'SET_AT_DEPLOY'; // real value is a Worker secret (SEAL_SECRET), also embedded obfuscated in the client
 const TOKENS_PER_HOUR_PLAYER = 40;
 const TOKENS_PER_HOUR_IP = 80;
@@ -120,12 +126,34 @@ async function auth(env, id, secret) {
   return row;
 }
 
-async function claimNick(env, base, writer) {
-  for (let i = 1; i <= 500; i++) {
-    let nick = base;
-    if (i > 1) { const suf = String(i); nick = [...base].slice(0, 12 - suf.length).join('') + suf; }
+// Candidate nickname for attempt i (i=1: base itself, i>=2: base + number, truncated to NICK_MAX chars).
+function nickCandidate(baseChars, i) {
+  if (i <= 1) return baseChars.join('');
+  const suf = String(i);
+  return baseChars.slice(0, Math.max(0, NICK_MAX - suf.length)).join('') + suf;
+}
+
+// Fast numbering: ONE indexed range SELECT fetches every existing "base" / "base<N>" name, then the
+// smallest free number is chosen in memory (same result as the old one-INSERT-per-number loop, but O(1)
+// round trips no matter how many 名無し exist). Only a rare concurrent collision (UNIQUE) retries, a few times.
+async function claimNick(env, base, writer, selfId = null) {
+  const baseChars = [...base];
+  const MAXN = 99999;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    // prefixes for suffix lengths 1..5 (numbers up to 99999); duplicates collapsed
+    const prefixes = [...new Set([1, 2, 3, 4, 5].map((L) => baseChars.slice(0, Math.max(0, NICK_MAX - L)).join('')))];
+    const where = ['nickname = ?'], args = [base];
+    for (const p of prefixes) { where.push('(nickname >= ? AND nickname < ?)'); args.push(p, p + ':'); }
+    let sql = `SELECT nickname FROM ${T.players} WHERE (${where.join(' OR ')})`;
+    if (selfId) { sql += ' AND id != ?'; args.push(selfId); }
+    sql += ' LIMIT 50000';
+    const { results } = await env.DB.prepare(sql).bind(...args).all();
+    const taken = new Set(results.map((r) => r.nickname));
+    let i = 1, nick = nickCandidate(baseChars, 1);
+    while (taken.has(nick) && i < MAXN) { i++; nick = nickCandidate(baseChars, i); }
+    if (taken.has(nick)) throw new Error('nickname exhausted');
     try { await writer(nick); return { nickname: nick, adjusted: i > 1 }; }
-    catch (e) { if (!/UNIQUE/i.test(String(e && e.message))) throw e; }
+    catch (e) { if (!/UNIQUE/i.test(String(e && e.message))) throw e; /* lost a race: re-read and pick the next free number */ }
   }
   throw new Error('nickname exhausted');
 }
@@ -192,6 +220,105 @@ async function currentStreak(env, playerId) {
   return streak; // newest first
 }
 
+const validLid = (x) => typeof x === 'string' && /^[0-9a-f]{16,64}$/.test(x);
+
+// Weaker than the token path (duration and end time are client-sealed, not server-timed), so we still require:
+// valid HMAC/AES seal bound to the lid, unique lid (one row per match, replays are harmless duplicates),
+// min wall / min search time like the token path, search time <= sealed duration + 2 s, end time within the
+// last 7 days (and not in the future), and a per-player hourly cap. The stored result is placed at its
+// real position in time (issued_at = end - duration) so the win streak stays correct.
+async function submitTokenless(req, env, url, p, b, now) {
+  const lid = b.lid;
+  if (!validLid(lid)) return err(req, 'token', 'トークンがありません');
+  const wtoken = LATE_PREFIX + lid;
+  const prev = await env.DB.prepare(`SELECT player_id, won, ms FROM ${T.wins} WHERE token = ?`).bind(wtoken).first();
+  if (prev) {
+    if (prev.player_id !== p.id) return err(req, 'id', 'この記録は既に別のアカウントで登録されています', 409);
+    return json(req, { ok: true, duplicate: true, recorded: true, won: !!prev.won, ms: prev.ms });
+  }
+  const o = await openSeal(wtoken, b);
+  if (!o) return err(req, 'seal', '記録の署名が不正です（改ざん）', 422);
+  if (o.k !== lid) return err(req, 'seal', '記録の署名が不正です（改ざん）', 422);
+  if (typeof o.p === 'string' && o.p && o.p !== p.id) return err(req, 'seal', '記録の署名が不正です（改ざん）', 422);
+  const ms = Number(o.s);
+  const won = o.w === true || o.w === 1 || o.w === '1' ? 1 : 0;
+  if (!Number.isSafeInteger(ms) || ms < 0 || ms > 24 * 3600e3) return err(req, 'value', '記録が不正です');
+  const dur = Number(o.d);
+  if (!Number.isFinite(dur) || dur < MIN_WALL_MS) return err(req, 'fast', '対戦時間が短すぎます', 422);
+  if (dur > MAX_TOKEN_AGE_SEC * 1000) return err(req, 'time', '対局時間が長すぎます', 422);
+  const ended = Number(o.e);
+  if (!Number.isFinite(ended) || ended <= 0 || ended > now + LATE_SKEW_MS) return err(req, 'expired', '登録の期限切れです', 422);
+  if (now - ended > LATE_TOKENLESS_MAX_AGE_SEC * 1000) return err(req, 'expired', '登録の期限切れです', 422);
+  if (won && ms < MIN_MS) return err(req, 'cap', '記録が速すぎます', 422);
+  if (won && ms > dur + 2000) return err(req, 'time', '対局時間と記録が一致しません', 422);
+  const issued = Math.floor(Math.min(ended, now) - dur);
+  const hr = now - 3600e3;
+  const lc = await env.DB.prepare(`SELECT COUNT(*) c FROM ${T.wins} WHERE player_id = ? AND token LIKE 'late:%' AND created_at > ?`).bind(p.id, hr).first();
+  if (lc.c >= LATE_PER_HOUR_PLAYER) return err(req, 'rate', '対戦回数が多すぎます（1時間あたりの上限）', 429);
+
+  let ins;
+  try {
+    ins = await env.DB.prepare(
+      `INSERT INTO ${T.wins} (player_id, token, won, ms, issued_at, created_at) VALUES (?,?,?,?,?,?) RETURNING id`
+    ).bind(p.id, wtoken, won, won ? ms : 0, issued, now).first();
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e && e.message))) {
+      const again = await env.DB.prepare(`SELECT player_id, won, ms FROM ${T.wins} WHERE token = ?`).bind(wtoken).first();
+      if (again && again.player_id === p.id) return json(req, { ok: true, duplicate: true, recorded: true, won: !!again.won, ms: again.ms });
+      return err(req, 'id', 'この記録は既に別のアカウントで登録されています', 409);
+    }
+    throw e;
+  }
+  // streak ending at this result's position in time (newest first)
+  const { results } = await env.DB.prepare(
+    `SELECT won, ms, issued_at FROM ${T.wins} WHERE player_id = ?1 AND (issued_at < ?2 OR (issued_at = ?2 AND id <= ?3)) ORDER BY issued_at DESC, id DESC LIMIT 50`
+  ).bind(p.id, issued, ins.id).all();
+  const streakRows = [];
+  for (const r of results) { if (!r.won) break; streakRows.push(r); }
+  const out = await scoreAfterMatch(env, req, url, p, streakRows, won, ms, now);
+  return json(req, { ...out, late: true, recorded: true });
+}
+
+// Shared scoring after a COM result row was stored. streakRows = consecutive wins ending at (and including)
+// the newest row, newest first. For a normal submit that is the current streak; for a tokenless late
+// result it is the streak ending at that result's position in time.
+async function scoreAfterMatch(env, req, url, p, streakRows, won, ms, now) {
+  const streak = streakRows.length;
+  let windowMs = null, updated = false, best = null, rank = null, periodRank = null;
+  if (won && streak >= 3) {
+    windowMs = streakRows[0].ms + streakRows[1].ms + streakRows[2].ms;
+    const pk = periodKeys(now);
+    await env.DB.prepare(
+      `INSERT INTO ${T.scores} (player_id, ms, created_at, day, week, month, year) VALUES (?,?,?,?,?,?,?)`
+    ).bind(p.id, windowMs, now, pk.day, pk.week, pk.month, pk.year).run();
+    const prev = await env.DB.prepare(`SELECT ms, at FROM ${T.bests} WHERE player_id = ?`).bind(p.id).first();
+    updated = !prev || windowMs < prev.ms;
+    if (updated) {
+      await env.DB.prepare(
+        `INSERT INTO ${T.bests} (player_id, ms, at) VALUES (?,?,?) ON CONFLICT(player_id) DO UPDATE SET ms = excluded.ms, at = excluded.at`
+      ).bind(p.id, windowMs, now).run();
+    }
+    best = updated ? windowMs : prev.ms;
+    const start = resolveAlltimeStart(req, env, url);
+    const all = await env.DB.prepare(
+      `SELECT COUNT(*) c FROM ${T.bests} WHERE at >= ? AND (ms < ? OR (ms = ? AND at < (SELECT at FROM ${T.bests} WHERE player_id = ?)))`
+    ).bind(start, best, best, p.id).first();
+    rank = all.c + 1;
+    const weekKey = pk.week;
+    const wr2 = await env.DB.prepare(
+      `SELECT COUNT(*) c FROM (
+         SELECT player_id, MIN(ms) m, MIN(created_at) at FROM ${T.scores} WHERE week = ? GROUP BY player_id
+       ) x JOIN (SELECT MIN(ms) m, MIN(created_at) at FROM ${T.scores} WHERE week = ? AND player_id = ?) me
+       ON x.m < me.m OR (x.m = me.m AND x.at < me.at) OR (x.m = me.m AND x.at = me.at AND x.player_id < ?)`
+    ).bind(weekKey, weekKey, p.id, p.id).first();
+    periodRank = wr2.c + 1;
+  } else if (p) {
+    const prev = await env.DB.prepare(`SELECT ms FROM ${T.bests} WHERE player_id = ?`).bind(p.id).first();
+    best = prev ? prev.ms : null;
+  }
+  return { ok: true, won: !!won, ms: won ? ms : 0, streak, windowMs, updated, best, rank, periodRank, period: 'week' };
+}
+
 export default {
   async fetch(req, env, ctx) {
     if (env && env.SEAL_SECRET) SEAL_SECRET = env.SEAL_SECRET;
@@ -218,7 +345,7 @@ export default {
         if (!p) return err(req, 'auth', '認証に失敗しました', 401);
         const want = cleanNick(b.nickname);
         if (want === p.nickname) return json(req, { ok: true, nickname: want, adjusted: false });
-        return json(req, { ok: true, ...await claimNick(env, want, (n) => env.DB.prepare(`UPDATE ${T.players} SET nickname = ? WHERE id = ?`).bind(n, p.id).run()) });
+        return json(req, { ok: true, ...await claimNick(env, want, (n) => env.DB.prepare(`UPDATE ${T.players} SET nickname = ? WHERE id = ?`).bind(n, p.id).run(), p.id) });
       }
 
       if (path === '/me' && req.method === 'POST') {
@@ -249,6 +376,9 @@ export default {
       if (path === '/match/submit' && req.method === 'POST') {
         const b = await body(req), p = await auth(env, b.id, b.secret);
         if (!p) return err(req, 'auth', '認証に失敗しました', 401);
+        // Tokenless late path: the match start never got a token (register / match-start failed), so the client
+        // sealed the result under a random "late:<lid>" key and resends it later (after registering).
+        if (b.token == null || b.token === '') return submitTokenless(req, env, url, p, b, now);
         if (typeof b.token !== 'string' || b.token.length > 64) return err(req, 'token', 'トークンがありません');
         const o = await openSeal(b.token, b);
         if (!o) return err(req, 'seal', '記録の署名が不正です（改ざん）', 422);
@@ -272,40 +402,7 @@ export default {
         ).bind(p.id, b.token, won, won ? ms : 0, t.issued_at, now).run();
 
         const streakRows = await currentStreak(env, p.id);
-        const streak = streakRows.length;
-        let windowMs = null, updated = false, best = null, rank = null, periodRank = null;
-        if (won && streak >= 3) {
-          windowMs = streakRows[0].ms + streakRows[1].ms + streakRows[2].ms;
-          const pk = periodKeys(now);
-          await env.DB.prepare(
-            `INSERT INTO ${T.scores} (player_id, ms, created_at, day, week, month, year) VALUES (?,?,?,?,?,?,?)`
-          ).bind(p.id, windowMs, now, pk.day, pk.week, pk.month, pk.year).run();
-          const prev = await env.DB.prepare(`SELECT ms, at FROM ${T.bests} WHERE player_id = ?`).bind(p.id).first();
-          updated = !prev || windowMs < prev.ms;
-          if (updated) {
-            await env.DB.prepare(
-              `INSERT INTO ${T.bests} (player_id, ms, at) VALUES (?,?,?) ON CONFLICT(player_id) DO UPDATE SET ms = excluded.ms, at = excluded.at`
-            ).bind(p.id, windowMs, now).run();
-          }
-          best = updated ? windowMs : prev.ms;
-          const start = resolveAlltimeStart(req, env, url);
-          const all = await env.DB.prepare(
-            `SELECT COUNT(*) c FROM ${T.bests} WHERE at >= ? AND (ms < ? OR (ms = ? AND at < (SELECT at FROM ${T.bests} WHERE player_id = ?)))`
-          ).bind(start, best, best, p.id).first();
-          rank = all.c + 1;
-          const weekKey = pk.week;
-          const wr2 = await env.DB.prepare(
-            `SELECT COUNT(*) c FROM (
-               SELECT player_id, MIN(ms) m, MIN(created_at) at FROM ${T.scores} WHERE week = ? GROUP BY player_id
-             ) x JOIN (SELECT MIN(ms) m, MIN(created_at) at FROM ${T.scores} WHERE week = ? AND player_id = ?) me
-             ON x.m < me.m OR (x.m = me.m AND x.at < me.at) OR (x.m = me.m AND x.at = me.at AND x.player_id < ?)`
-          ).bind(weekKey, weekKey, p.id, p.id).first();
-          periodRank = wr2.c + 1;
-        } else if (p) {
-          const prev = await env.DB.prepare(`SELECT ms FROM ${T.bests} WHERE player_id = ?`).bind(p.id).first();
-          best = prev ? prev.ms : null;
-        }
-        return json(req, { ok: true, won: !!won, ms: won ? ms : 0, streak, windowMs, updated, best, rank, periodRank, period: 'week' });
+        return json(req, await scoreAfterMatch(env, req, url, p, streakRows, won, ms, now));
       }
 
       if (path === '/ranking' && req.method === 'GET') {

@@ -9,21 +9,21 @@ import {
   validateHouse, getSpawn, tileAt, drawHouse, drawPlayer, drawTrapSprite, drawChestSprite,
   floorLabel, COLORS, generateComHouse, parseHouse,
   HOUSE_SKINS, getHouseSkin, preloadTextures,
-} from './house.js?v=20261213013404';
-import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261213013404';
-import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261213013404';
-import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261213013404';
-import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261213013404';
-import { ReplayRecorder, initReplay, attachEndPrompt, isReplayOpen, openMenu as openReplayMenu } from './replay.js?v=20261213013404';
+} from './house.js?v=20261223052642';
+import { NetSession, QuickMatch, loadPeerJS, isPeerAvailable, isValidRoomCode, normalizeRoomCode } from './net.js?v=20261223052642';
+import { $, showScreen, setStatus, heartsHtml, bindHold, bindTap, lockTouch, flashOverlay, attachScrollHint } from './ui.js?v=20261223052642';
+import { unlockAudio, loadMutePref, setMuted, isMuted, play as sfx } from './sound.js?v=20261223052642';
+import { hitBattleCounter, hitBattleCountOnly, visitBattleStart, loadBattleCount } from './stats.js?v=20261223052642';
+import { ReplayRecorder, initReplay, attachEndPrompt, isReplayOpen, openMenu as openReplayMenu } from './replay.js?v=20261223052642';
 import {
   beginComRankMatch, submitComResult, applyComResult, loadStreak, refreshStreakUi, setRankContext,
   paintResultRank, showAlmostMatchBanner, openRanking, bindRankingUi, installDebugHook,
   retryPending, formatRankTime,
-} from './ranking.js?v=20261213013404';
+} from './ranking.js?v=20261223052642';
 
-export const GAME_VERSION = '2026-12-13 01:34:04';
-export const GAME_VERSION_BUST = '20261213013404';
-export const GAME_BUILD_TIME = 1797093244893;
+export const GAME_VERSION = '2026-12-23 05:26:42';
+export const GAME_VERSION_BUST = '20261223052642';
+export const GAME_BUILD_TIME = 1797971202000;
 
 const blueprint = createBlueprint();
 
