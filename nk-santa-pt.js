@@ -164,6 +164,7 @@
     '.xm-santa-hit{pointer-events:none!important}',
     '.nk-snow,.nk-pets,.xm-garland,.xm-cane,.xm-banner,.xm-hat,.xm-corner,.xm-glow,.title-scene,.title-moon{pointer-events:none!important}',
     '.nsp-hit{position:fixed;z-index:10001;pointer-events:auto;background:transparent;padding:0;border:0;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+    '.nsp-santa-hit{z-index:10002;}',
     '.nsp-coin{position:fixed;z-index:10020;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
     '.nsp-coin i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7b0 0 18%,#ffd84a 30%,#e8a81a 70%,#b87800 100%);box-shadow:0 0 0 2px #a86a00 inset,0 0 10px 3px rgba(255,214,80,.8);animation:nspSpin 1.1s linear infinite}',
     '.nsp-coin i:after{content:"★";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 22px/1 sans-serif;color:#a86a00}',
@@ -591,7 +592,8 @@
       el.style.pointerEvents = 'none';
       var under = document.elementFromPoint(e.clientX, e.clientY);
       el.style.pointerEvents = 'auto';
-      if (isMenuBtn(under)) {
+      /* 上の段の中央にいるサンタは紹介バナー（リンク）の上に重なるので、サンタのタップはバナーより優先する（言語ボタンなどはこれまでどおり優先） */
+      if (isMenuBtn(under) && !(el.classList.contains('nsp-santa-hit') && under.closest && under.closest('.nk-feat') && !(under.closest('.nk-lang-wrap,.nk-lang-btn,.nk-lang-list')))) {
         e.preventDefault();
         e.stopImmediatePropagation();
         forwardBtn(under);
